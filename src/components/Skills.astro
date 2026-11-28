@@ -100,7 +100,7 @@ const groups: { title: { en: string; zh: string }; skills: Skill[] }[] = [
   <div class="skill-groups">
     {groups.map(({ title, skills }) => (
       <div class="skill-group">
-        <h3 class="skill-title" data-reveal><LocalizedText {...title} /></h3>
+        <h3 class="sr-only"><LocalizedText {...title} /></h3>
         <ul class="skill-list" data-reveal-children>
           {skills.map(({ name, zh, icon }) => (
             <li class="skill-chip">
@@ -124,15 +124,6 @@ const groups: { title: { en: string; zh: string }; skills: Skill[] }[] = [
     .skill-groups {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-  }
-
-  .skill-title {
-    margin-bottom: 0.7rem;
-    font-family: var(--font-heading);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    opacity: 0.75;
   }
 
   .skill-list {

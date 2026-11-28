@@ -94,8 +94,7 @@ const links = [
     <header class="ce-hero">
       <div class="ce-column ce-hero-text">
         <a href="/portfolio" class="ce-back"><span aria-hidden="true">←</span> <LocalizedText en="Portfolio" zh="作品集" /></a>
-        <h1 class="ce-title">Coal Echoes</h1>
-        <p class="ce-title-zh font-heading">煤火回声</p>
+        <h1 class="ce-title"><LocalizedText en={project.title} zh={project.titleZh} /></h1>
         <p class="ce-lede"><LocalizedText en={project.desc} zh={project.descZh} /></p>
         <dl class="ce-facts">
           {facts.map(({ label, value }) => (
@@ -138,10 +137,7 @@ const links = [
           <section class="ce-chapter paper" data-reveal>
             <header class="ce-chapter-head">
               <img class:list={["ce-sticker", chapter.stamp && "is-stamp"]} src={asset(`deco/${chapter.sticker ?? chapter.stamp}`)} alt="" aria-hidden="true" />
-              <div>
-                <h2 class="ce-chapter-title"><LocalizedText {...group.title} /></h2>
-                <p class="ce-tools">{group.tools}</p>
-              </div>
+              <h2 class="ce-chapter-title"><LocalizedText {...group.title} /></h2>
             </header>
             <p class="ce-summary"><LocalizedText {...group.summary} /></p>
 
@@ -180,7 +176,7 @@ const links = [
         <p class="ce-closing ce-hand">
           <LocalizedText en="“The plant is dark. Up here the stars come all the way down to the hills.”" zh="“厂区一片漆黑。在这上面，星星一直铺到山边。”" />
         </p>
-        <p class="ce-closing-source"><LocalizedText en="The last Echo note, from the ridge" zh="最后一张回响便签，写在山脊上" /></p>
+        <p class="ce-closing-source"><LocalizedText en="The last Echo note, from the upper station" zh="最后一张回响便签，写在索道上站" /></p>
         <div class="ce-night-links">
           {links.map((link) => (
             <a href={link.url} target="_blank" rel="noopener noreferrer"><LocalizedText {...link.label} /> <span aria-hidden="true">↗</span></a>
@@ -315,13 +311,6 @@ const links = [
     font-size: clamp(2.6rem, 6vw, 4.25rem);
     font-weight: 700;
     line-height: 1;
-  }
-
-  .ce-title-zh {
-    margin-top: -0.5rem;
-    font-size: 1.25rem;
-    letter-spacing: 0.3em;
-    opacity: 0.7;
   }
 
   .ce-lede {
@@ -519,12 +508,6 @@ const links = [
   .ce-sticker.is-stamp {
     width: 5rem;
     rotate: -11deg;
-  }
-
-  .ce-tools {
-    margin-top: 0.25rem;
-    font-size: 0.8125rem;
-    opacity: 0.6;
   }
 
   .ce-summary {

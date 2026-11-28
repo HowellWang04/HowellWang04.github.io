@@ -92,7 +92,6 @@ const sides = [
     <!-- An index card from a recipe box: ruled lines, a red rule under the title, and the steps as the method. -->
     <article class="hobby-card paper recipe" data-reveal>
       <header class="recipe-head">
-        <span class="recipe-no">Recipe no. 01</span>
         <h2 class="recipe-title"><LocalizedText en="Healthy Recipes" zh="研究健康食谱" /></h2>
       </header>
       <ol class="recipe-steps">
@@ -102,9 +101,7 @@ const sides = [
 
     <!-- A page torn from a training log: graph paper and a line-drawn barbell. -->
     <article class="hobby-card paper training" data-reveal>
-      <span class="recipe-no">Training log</span>
       <h2 class="recipe-title"><LocalizedText en="Strength Training" zh="力量训练" /></h2>
-      <p class="training-since"><LocalizedText en="Building muscle since 2025" zh="2025 年开始增肌" /></p>
       <svg class="training-barbell" viewBox="0 0 120 36" aria-hidden="true">
         <path d="M4 18H116" />
         <rect x="17" y="9" width="6" height="18" rx="1.5" />
@@ -118,7 +115,6 @@ const sides = [
     <!-- A turntable seen from above: a record with light catching its grooves, a knob, a pitch slider and a tonearm.
          Playing a side swings the arm onto the record and spins it, its label showing the song's album cover. -->
     <article class="hobby-card paper record" data-reveal data-record>
-      <span class="recipe-no">On the turntable</span>
       <h2 class="recipe-title record-title"><LocalizedText en="I Love Jazz" zh="喜欢听爵士乐" /></h2>
       <div class="turntable" aria-hidden="true">
         <span class="turntable-disc">
@@ -357,13 +353,6 @@ const sides = [
     }
   }
 
-  .training-since {
-    margin-top: 0.25rem;
-    font-family: var(--font-heading);
-    font-size: 0.9rem;
-    opacity: 0.7;
-  }
-
   .training-barbell {
     display: block;
     width: min(100%, 13rem);
@@ -388,12 +377,6 @@ const sides = [
   .recipe-head {
     padding-bottom: 0.5rem;
     border-bottom: 3px double #d47a6a;
-  }
-
-  .recipe-no {
-    font-family: var(--font-heading);
-    font-size: 0.75rem;
-    opacity: 0.6;
   }
 
   .recipe-title {
