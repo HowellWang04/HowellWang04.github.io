@@ -348,8 +348,12 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     line-height: 1;
     white-space: pre;
     /* The ring crosses both the pale page and the dark sweater, so the letters take the warm orange of the typed
-       line beside them (index.astro), which reads on either without an outline. */
+       line beside them (index.astro), which reads on either. */
     color: #c0643f;
+    /* Inside the ink line, like every other surface on the page. The stroke is painted under the fill, so half of
+       it shows: the same 1.5px as the line around the cards. */
+    -webkit-text-stroke: 3px var(--ink-line);
+    paint-order: stroke fill;
     /* Each letter shows only while it faces the viewer. Turned away, its faint mirrored twin (below) shows instead,
        so the far side of the ring stays quiet behind the near side. */
     transform-style: preserve-3d;
@@ -357,9 +361,11 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     backface-visibility: hidden;
   }
 
-  /* A lighter orange at night, when the page behind the ring is dark too. */
+  /* A lighter orange at night, when the page behind the ring is dark too. The night's ink line is half see-through,
+     which blurs into a glow around letters this small, so here the line is the same ink at full strength. */
   :global(html[data-theme="dark"]) .hero-ring :global(.hero-ring-letter) {
     color: #d5966f;
+    -webkit-text-stroke-color: oklch(var(--bc));
   }
 
   .hero-ring :global(.hero-ring-letter)::after {

@@ -117,6 +117,13 @@ html {
     box-shadow: var(--ink-shadow-pressed);
 }
 
+/* Buttons with words on them sit inside the ink line too, filled or outlined, at rest and under the pointer
+   (daisyUI recolours the border on hover). Ghost buttons have no box, so they get no line. */
+html .btn:not(.btn-ghost),
+html .btn:not(.btn-ghost):hover {
+    border: 1.5px solid var(--ink-line);
+}
+
 /* The flat cards on the about page (the game photos and the hobby cards): one solid colour, the ink line and
    rounded corners, with no texture, tape or shadow. */
 html {
