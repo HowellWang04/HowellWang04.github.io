@@ -347,9 +347,12 @@ const sides = [
     transition: scale 500ms cubic-bezier(0.25, 1, 0.5, 1);
   }
 
+  /* The drift is a transform, which the swell (scale) is applied on top of, so one loop always moves the sheet by
+     exactly one square as drawn, swollen or not. Drifting with translate moved it 1rem on screen while a swollen
+     square is 1.2rem, which jumped every time the loop started over under the pointer. */
   @keyframes training-drift {
     to {
-      translate: 1rem 1rem;
+      transform: translate(1rem, 1rem);
     }
   }
 
