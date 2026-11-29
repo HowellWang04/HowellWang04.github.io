@@ -1,0 +1,1096 @@
+---
+// Vanishing Fireflies has its own page, laid out like the Coal Echoes one: a hero that fades into the page, one card
+// per part of the work, and a closing line at the bottom. It leaves out that page's scrapbook dressing (stickers,
+// tape, tilted prints, handwriting), which belongs to the game's own scrapbook. The parts, their order and their
+// wording follow the project's pages in the portfolio PDF (pp. 21–35); the Chinese is a translation of them.
+// The page is the dark room in both themes, black with the warm gold of the LEDs, as in the PDF. Fireflies fill its
+// background at the top and thin out on the way down, where the glow of the city comes up from the bottom.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import LocalizedText from "../../components/LocalizedText.astro";
+import SectionBar from "../../components/SectionBar.astro";
+import { featuredProjects } from "../../data/projects";
+import { projectDetails } from "../../data/projectDetails";
+
+const project = featuredProjects.find((item) => item.projectId === "project-fireflies")!;
+const details = projectDetails["project-fireflies"];
+const asset = (name: string) => `/vanishing-fireflies/${name}.webp`;
+const t = (en: string, zh: string) => ({ en, zh });
+
+// The same three facts as the cover of the portfolio PDF.
+const facts = [
+  { label: t("Software", "软件"), value: t("Unity · ESP32 (C/C++, Arduino)", "Unity · ESP32（C/C++、Arduino）") },
+  { label: t("Role", "角色"), value: t("Solo Project", "个人项目") },
+  { label: t("Date", "日期"), value: t("June 2026", "2026 年 6 月") },
+];
+
+// The questionnaire: four answers per question, 120 answers per chart. A bar is full at 60 answers, as in the PDF.
+const charts = [
+  {
+    title: t("Local ecology", "本地生态"),
+    rows: [
+      { label: t("Care a lot", "非常关心"), count: 41 },
+      { label: t("Care somewhat", "比较关心"), count: 47 },
+      { label: t("Notice occasionally", "偶尔留意"), count: 24 },
+      { label: t("Barely care", "几乎不关心"), count: 8 },
+    ],
+  },
+  {
+    title: t("Light pollution", "光污染"),
+    rows: [
+      { label: t("Severe ecological harm", "严重危害生态"), count: 29 },
+      { label: t("Some impact", "有一定影响"), count: 48 },
+      { label: t("Almost no impact", "几乎没有影响"), count: 15 },
+      { label: t("Unfamiliar with the issue", "不了解这个问题"), count: 28 },
+    ],
+  },
+  {
+    title: t("Firefly sightings", "见到萤火虫"),
+    rows: [
+      { label: t("See often", "经常见到"), count: 6 },
+      { label: t("See occasionally", "偶尔见到"), count: 19 },
+      { label: t("Saw as a child", "小时候见过"), count: 58 },
+      { label: t("Never seen", "从没见过"), count: 37 },
+    ],
+  },
+];
+
+const places = [
+  { label: t("City center", "市中心"), value: "5 / 52" },
+  { label: t("Suburbs", "郊区"), value: "7 / 31" },
+  { label: t("Town", "城镇"), value: "7 / 23" },
+  { label: t("Countryside", "乡村"), value: "6 / 14" },
+];
+
+// The three states of a group of fireflies, drawn as dots on a dark strip. Each dot: where it sits along the strip (%),
+// how long one flash cycle takes (s) and how far into its cycle it starts (s).
+const even = [6, 18.5, 31, 43.5, 56, 68.5, 81, 93.5];
+const groups = [
+  {
+    state: "independent",
+    label: t("Independent", "独立"),
+    text: t("Each point follows its own phase.", "每个光点按自己的相位闪烁。"),
+    dots: even.map((x, index) => ({ x, cycle: [3.1, 2.6, 3.5, 2.9, 3.3, 2.7, 3.6, 3][index], start: [0, 1.3, 2.1, 0.6, 2.7, 1.8, 0.3, 2.4][index] })),
+  },
+  {
+    state: "synchronized",
+    label: t("Synchronized", "同步"),
+    text: t("Kuramoto coupling draws the interactive groups together.", "藏本耦合把互动灯群拉到一起。"),
+    dots: even.map((x) => ({ x, cycle: 3, start: 0 })),
+  },
+  {
+    state: "disturbed",
+    label: t("Disturbed", "受扰"),
+    text: t("Points dim, disperse and fall out of step.", "光点变暗、散开并失去同步。"),
+    dots: [
+      { x: 5, cycle: 2.3, start: 0.4 },
+      { x: 29, cycle: 3.4, start: 1.9 },
+      { x: 42, cycle: 1.9, start: 0.9 },
+      { x: 67, cycle: 3.8, start: 2.6 },
+      { x: 92, cycle: 2.7, start: 1.4 },
+    ],
+  },
+];
+
+const parameters = [
+  { name: t("Active count", "活跃数量"), formula: "count − effect × 4", result: t("Fewer visible points", "可见的光点变少") },
+  { name: t("Speed", "速度"), formula: "1.5 + effect × 4.5", result: t("Quicker travel along the strip", "沿灯带移动得更快") },
+  { name: t("Brightness", "亮度"), formula: "1 − effect × 0.90", result: t("Overall light fades", "整体变暗") },
+  { name: t("Coupling", "耦合"), formula: "sync × (1 − effect × 0.90)", result: t("Weaker phase alignment", "相位对齐变弱") },
+  { name: t("Phase disruption", "相位扰动"), formula: "max(effect, syncOff) × 0.70", result: t("Rhythm spreads out", "节奏散开") },
+];
+
+const swarms = [
+  { label: t("01 / Left", "01 / 左侧"), size: t("60 LEDs · 8 simulated fireflies", "60 颗 LED · 8 只模拟萤火虫"), note: t("Radar 1 + Light 1", "雷达 1 + 光照 1") },
+  { label: t("02 / Right", "02 / 右侧"), size: t("60 LEDs · 8 simulated fireflies", "60 颗 LED · 8 只模拟萤火虫"), note: t("Radar 2 + Light 2", "雷达 2 + 光照 2") },
+  { label: t("03 / Background", "03 / 背景"), size: t("300 LEDs · 35 simulated fireflies", "300 颗 LED · 35 只模拟萤火虫"), note: t("Slower, dimmer flicker; independent of visitor input", "闪烁更慢更暗，不受参与者影响") },
+];
+
+type Text = { en: string; zh: string };
+type Chapter = {
+  kicker: Text;
+  title: Text;
+  summary?: Text;
+  // Photos in a row, each with a handwritten label and a line under it. contain keeps a product shot whole.
+  steps?: { src: string; label: Text; name?: Text; text?: Text; contain?: boolean }[];
+  // Short labelled paragraphs, side by side.
+  notes?: { label: Text; text: Text }[];
+  // One of the hand-built parts below.
+  block?: "charts" | "behavior" | "firmware" | "swarms";
+  // wide pictures take the full width of the card; the rest sit two to a row.
+  figures?: { src: string; caption: Text; wide?: boolean }[];
+  body?: Text[];
+};
+
+// One card per spread of the portfolio PDF, pages 2 to 11, in the same order. The kicker is the spread's section label.
+const chapters: Chapter[] = [
+  {
+    kicker: t("Interaction", "交互"),
+    title: t("Visitor Experience", "参与体验"),
+    summary: t("A quiet room becomes more fragile as visitors move through it.", "安静的房间，随着参与者的走动变得越来越脆弱。"),
+    steps: [
+      { src: asset("enter"), label: t("01 / Enter", "01 / 进入"), text: t("Yellow points flicker independently. The soundscape starts with water, wind and insects.", "黄色的光点各自闪烁。声音从水声、风声和虫鸣开始。") },
+      { src: asset("disturb"), label: t("02 / Disturb", "02 / 扰动"), text: t("Approach breaks the local rhythm. A strong light can make the swarm fade further.", "靠近会打乱局部的节奏。强光会让灯群进一步暗下去。") },
+      { src: asset("remains"), label: t("03 / Notice what’s left", "03 / 留意剩下的"), text: t("Fewer points remain visible. As disturbance rises, the intended soundscape shifts toward the city.", "还亮着的光点变少了。扰动升高时，声音按设计转向城市。") },
+    ],
+  },
+  {
+    kicker: t("Design intent", "设计意图"),
+    title: t("Inspiration & Design Intent", "灵感与设计意图"),
+    summary: t("Fireflies connect a childhood story with a question about who still encounters them.", "萤火虫把一个童年故事，和“如今还有谁能遇见它们”这个问题连在一起。"),
+    notes: [
+      { label: t("A borrowed memory", "借来的记忆"), text: t("My mother remembered stars and fireflies in rural Ningxia. Growing up in Shanghai, I rarely saw either. In games, fireflies felt familiar. In life, they felt out of reach.", "母亲记得宁夏乡下的星星和萤火虫。我在上海长大，两样都很少见到。在游戏里，萤火虫很熟悉。在生活里，它们遥不可及。") },
+      { label: t("A / Distance", "A / 距离"), text: t("Let visitors discover the trigger by walking. Radar turns physical presence into a local change they can see.", "让参与者在走动中自己发现触发方式。雷达把人的在场变成看得见的局部变化。") },
+      { label: t("B / Artificial light", "B / 人造光"), text: t("Brightness carries the same idea to a larger scale. Bright light can raise disturbance even when a visitor keeps their distance.", "亮度把同一个想法放到更大的尺度。即使参与者保持距离，强光也会提高扰动。") },
+    ],
+    figures: [
+      { src: asset("concept-diagram"), caption: t("Concept diagram · Distance and brightness feed the same response.", "概念图 · 距离和亮度触发同一种响应。"), wide: true },
+      { src: asset("wind-waker"), caption: t("External reference · The Legend of Zelda: The Wind Waker", "外部参考 · 《塞尔达传说 风之杖》") },
+      { src: asset("response-curve"), caption: t("Conceptual response curve · Illustrates the design, without measured outcomes.", "概念响应曲线 · 用来说明设计，不是实测结果。") },
+    ],
+  },
+  {
+    kicker: t("Research", "调研"),
+    title: t("Questionnaire Results", "问卷结果"),
+    summary: t("Original questionnaire counts (120 answers per chart). The sample describes respondents’ experience.", "原始问卷计数（每张图 120 份回答）。样本反映的是受访者自己的经历。"),
+    block: "charts",
+    body: [t("95 of 120 respondents last saw fireflies in childhood or had never seen them. That gap gave the installation its starting point.", "120 位受访者中，有 95 位上一次见到萤火虫是在小时候，或者从没见过。这个落差是装置的起点。")],
+  },
+  {
+    kicker: t("Light behavior", "灯光行为"),
+    title: t("Firefly Behavior", "萤火虫的行为"),
+    summary: t("Give individual lights a rhythm, then let the rhythm change across the group.", "先给每个光点一个节奏，再让节奏在群体里发生变化。"),
+    block: "behavior",
+  },
+  {
+    kicker: t("Hardware", "硬件"),
+    title: t("Hardware & Sensors", "硬件与传感器"),
+    summary: t("Each part has one job in the physical response.", "每个部件在这套物理响应里只负责一件事。"),
+    steps: [
+      { src: asset("part-esp32"), contain: true, label: t("01 / ESP32-WROOM", "01 / ESP32-WROOM"), name: t("Controller", "控制器"), text: t("Reads the sensors, updates firefly states and drives the strips, coded in C/C++ with the Arduino framework.", "读取传感器、更新萤火虫状态并驱动灯带，用 C/C++ 和 Arduino 框架编写。") },
+      { src: asset("part-led-strip"), contain: true, label: t("02 / WS2812B", "02 / WS2812B"), name: t("Addressable LED strip", "可寻址 LED 灯带"), text: t("Individually addressed pixels let the fireflies move, flicker and disappear.", "逐颗寻址的像素让萤火虫可以移动、闪烁和消失。") },
+      { src: asset("part-radar"), contain: true, label: t("03 / HLK-LD2410B", "03 / HLK-LD2410B"), name: t("mmWave radar", "毫米波雷达"), text: t("Reports motion, presence and distance for the two interactive zones.", "为两个互动区上报移动、存在和距离。") },
+      { src: asset("part-light-sensor"), label: t("04 / TEMT6000", "04 / TEMT6000"), name: t("Light sensor", "光照传感器"), text: t("Tracks ambient and directed light so brighter conditions can raise disturbance.", "感知环境光和直射光，让更亮的环境提高扰动。") },
+    ],
+  },
+  {
+    kicker: t("Fabrication", "制作"),
+    title: t("Installation Build", "装置搭建"),
+    summary: t("Bench tests, sensor placement and strip routing led to the illuminated setup.", "从桌面测试、传感器摆放到灯带走线，一步步搭出亮起来的装置。"),
+    steps: [
+      { src: asset("build-bench"), label: t("01 / Bench test", "01 / 桌面测试"), text: t("Sensor wiring and laptop checks before installation.", "安装前检查传感器接线，并在笔记本上调试。") },
+      { src: asset("build-place"), label: t("02 / Place", "02 / 摆放"), text: t("Routing lights against the black fabric.", "把灯带沿黑布布置。") },
+      { src: asset("build-route"), label: t("03 / Route", "03 / 走线"), text: t("Unlit layout showing the strip path.", "未点亮时能看到灯带的走线。") },
+      { src: asset("build-light"), label: t("04 / Light", "04 / 点亮"), text: t("Powered installation with warm LED points.", "通电后的装置，亮着暖色的 LED 光点。") },
+    ],
+  },
+  {
+    kicker: t("Implementation", "实现"),
+    title: t("Firmware & Disturbance Mapping", "固件与扰动映射"),
+    summary: t("The firmware turns radar and light input into a shared response across motion, brightness and rhythm.", "固件把雷达和光照输入转化为同一套响应，同时作用于移动、亮度和节奏。"),
+    notes: [
+      { label: t("01 / Measure", "01 / 测量"), text: t("Radar reports movement and distance. The light sensor reports brightness as an ADC reading.", "雷达上报移动和距离。光照传感器以 ADC 读数上报亮度。") },
+      { label: t("02 / Smooth", "02 / 平滑"), text: t("The firmware updates each interactive swarm’s disturbance and maps it to effect strength.", "固件更新每组互动灯群的扰动值，再映射为效果强度。") },
+    ],
+    block: "firmware",
+  },
+  {
+    kicker: t("System integration", "系统整合"),
+    title: t("Spatial Layout & Sound", "空间布局与声音"),
+    summary: t("The LED strips respond by zone. The computer uses disturbance to crossfade the soundscape.", "LED 灯带按分区响应。电脑根据扰动值让声音交叉渐变。"),
+    block: "swarms",
+    notes: [
+      { label: t("ESP32 → Unity", "ESP32 → Unity"), text: t("The ESP32 sends a disturbance value to the PC over UDP on the local network. Unity uses it to set nature and city audio targets.", "ESP32 通过局域网 UDP 把扰动值发送到电脑。Unity 用它设定自然声和城市声的目标音量。") },
+      { label: t("Unity audio", "Unity 音频"), text: t("As disturbance increases, city audio rises and the nature track recedes. The fade follows the software’s target volumes.", "扰动升高时，城市声渐强，自然声退后。渐变跟随软件设定的目标音量。") },
+    ],
+    figures: [
+      { src: asset("unity-interface"), caption: t("Build photo · Unity interface on the installation computer.", "搭建照片 · 装置电脑上的 Unity 界面。") },
+      { src: asset("audio-code"), caption: t("Code excerpt · Audio target volumes and fade", "代码节选 · 音频目标音量和渐变") },
+    ],
+  },
+  {
+    kicker: t("Live capture", "现场记录"),
+    title: t("Approach & Dispersal", "靠近与散开"),
+    summary: t("The original capture groups show how small changes register in a dark room.", "这几组原始记录展示了细小的变化在暗室里是怎样显现的。"),
+    steps: [
+      { src: asset("visitor-reach"), label: t("01 / Close encounter", "01 / 近距离接触"), text: t("A visitor reaches toward a bright point in the installation.", "参与者把手伸向装置里的一个亮点。") },
+      { src: asset("approach-1"), label: t("02 / Sudden approach", "02 / 突然靠近"), text: t("Still from the approach group.", "取自“靠近”那一组的画面。") },
+      { src: asset("approach-2"), label: t("03 / Sudden approach", "03 / 突然靠近"), text: t("Another view of the scattered light points.", "散开的光点的另一个角度。") },
+      { src: asset("startled"), label: t("04 / Startled", "04 / 受惊"), text: t("Still from the group labeled startled / scattered.", "取自标为“受惊 / 散开”那一组的画面。") },
+    ],
+  },
+  {
+    kicker: t("Live capture", "现场记录"),
+    title: t("Synchronized Breathing", "同步呼吸"),
+    steps: [1, 2, 3, 4, 5].map((frame) => ({ src: asset(`breath-${frame}`), label: t(`Frame 0${frame}`, `第 0${frame} 帧`) })),
+    body: [t("In the firmware, the two responsive groups can converge on a shared phase. The background strip keeps its independent rhythm. The image sequence preserves the original exposure and shows the LEDs across several moments.", "在固件里，两组互动灯群可以收敛到同一个相位。背景灯带保持独立的节奏。这组图片保留了原始曝光，展示 LED 在几个时刻的样子。")],
+  },
+];
+
+// The parts of the page the top bar jumps to: the installation photos, then one per chapter.
+const sections = [
+  { id: "installation", ...t("Installation", "装置现场") },
+  ...chapters.map((chapter, index) => ({ id: `part-${index + 1}`, ...chapter.title })),
+];
+
+const kuramotoReference = details.links!.find((link) => link.url.includes("arxiv"))!;
+const links = [
+  { label: t("Portfolio PDF", "作品集 PDF"), url: project.portfolioPdf },
+  ...details.links!,
+];
+---
+
+<BaseLayout title="Vanishing Fireflies | Guanhao Wang" description={project.desc} image={project.img} theme="dark">
+  <SectionBar slot="section-bar" title={{ en: project.title, zh: project.titleZh }} {sections} />
+  <main slot="hero" class="vf-page">
+    <header class="vf-hero">
+      <div class="vf-column vf-hero-text">
+        <a href="/portfolio" class="vf-back"><span aria-hidden="true">←</span> <LocalizedText en="Portfolio" zh="作品集" /></a>
+        <h1 class="vf-title"><LocalizedText en={project.title} zh={project.titleZh} /></h1>
+        <p class="vf-lede"><LocalizedText en="An interactive light-and-sound installation. Step into a dark room and watch a field of LED fireflies change as you move closer or bring in light." zh="灯光与声音交互装置。走进暗室，看一片 LED 萤火虫随着你的靠近或带来的光亮而变化。" /></p>
+        <dl class="vf-facts">
+          {facts.map(({ label, value }) => (
+            <div>
+              <dt><LocalizedText {...label} /></dt>
+              <dd><LocalizedText {...value} /></dd>
+            </div>
+          ))}
+        </dl>
+        <div class="vf-actions">
+          <a href="#installation" class="btn btn-primary btn-sm"><LocalizedText en="See the installation" zh="看装置现场" /> <span aria-hidden="true">↓</span></a>
+          <a href={project.url} target="_blank" rel="noopener noreferrer" class="vf-link">GitHub <span aria-hidden="true">↗</span></a>
+          <a href={project.portfolioPdf} target="_blank" rel="noopener noreferrer" class="vf-link"><LocalizedText en={`Portfolio PDF · pp. ${project.portfolioPages}`} zh={`作品集 PDF · 第 ${project.portfolioPages} 页`} /> <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="vf-hero-note"><LocalizedText en="Concept image · A field of small lights against a brightening city horizon." zh="概念图 · 一片细小的光点，背后是渐渐亮起来的城市天际线。" /></p>
+      </div>
+    </header>
+
+    <div class="vf-column">
+      <section id="installation" class="vf-installation" data-reveal>
+        <h2 class="vf-section-title"><LocalizedText en="Installation" zh="装置现场" /></h2>
+        <div class="vf-figures">
+          <figure class="vf-figure">
+            <div class="vf-frame"><img src={asset("visitor-reach")} alt="" loading="lazy" /></div>
+            <figcaption><LocalizedText en="Visitor reaches toward the LEDs in the working installation." zh="参与者把手伸向运行中的装置里的 LED。" /></figcaption>
+          </figure>
+          <figure class="vf-figure">
+            <div class="vf-frame"><img src={asset("firefly-close")} alt="" loading="lazy" /></div>
+            <figcaption><LocalizedText en="A firefly up close. Black fabric hides the strip path so each LED reads as a separate point of light." zh="近看一只萤火虫。黑布遮住灯带走线，让每颗 LED 都像一个独立的光点。" /></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {chapters.map((chapter, index) => (
+        <section id={`part-${index + 1}`} class="vf-chapter paper" data-reveal>
+          <header>
+            <p class="vf-kicker"><LocalizedText {...chapter.kicker} /></p>
+            <h2 class="vf-chapter-title"><LocalizedText {...chapter.title} /></h2>
+          </header>
+          {chapter.summary && <p class="vf-summary"><LocalizedText {...chapter.summary} /></p>}
+
+          {chapter.steps && (
+            <ol class="vf-steps" style={`--steps: ${chapter.steps.length}`}>
+              {chapter.steps.map((step) => (
+                <li>
+                  <img class:list={["vf-shot", step.contain && "is-whole"]} src={step.src} alt="" loading="lazy" />
+                  <p class="vf-label"><LocalizedText {...step.label} /></p>
+                  {step.name && <h3 class="vf-step-name"><LocalizedText {...step.name} /></h3>}
+                  {step.text && <p class="vf-step-text"><LocalizedText {...step.text} /></p>}
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {chapter.block === "swarms" && (
+            <div class="vf-swarms">
+              <h3 class="vf-subtitle"><LocalizedText en="Three swarms" zh="三组灯群" /></h3>
+              <ul>
+                {swarms.map((swarm) => (
+                  <li>
+                    <span class="vf-label"><LocalizedText {...swarm.label} /></span>
+                    <strong><LocalizedText {...swarm.size} /></strong>
+                    <span class="vf-fine"><LocalizedText {...swarm.note} /></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {chapter.notes && (
+            <div class="vf-notes">
+              {chapter.notes.map((note) => (
+                <div>
+                  <h3 class="vf-label"><LocalizedText {...note.label} /></h3>
+                  <p><LocalizedText {...note.text} /></p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {chapter.block === "charts" && (
+            <div class="vf-charts">
+              {charts.map((chart) => (
+                <div>
+                  <h3 class="vf-subtitle"><LocalizedText {...chart.title} /></h3>
+                  <ul class="vf-bars">
+                    {chart.rows.map((row) => (
+                      <li>
+                        <span><LocalizedText {...row.label} /></span>
+                        <span class="vf-count">{row.count}</span>
+                        <span class="vf-bar" style={`--share: ${(row.count / 60) * 100}%`}></span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <div class="vf-places">
+                <h3 class="vf-subtitle"><LocalizedText en="Recent sightings by place" zh="各地近期见到的人数" /></h3>
+                <ul>
+                  {places.map((place) => (
+                    <li>
+                      <span><LocalizedText {...place.label} /></span>
+                      <span class="vf-count">{place.value}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p class="vf-fine"><LocalizedText en="Place totals combine recent and earlier/no sightings." zh="各地总数包含近期见过，以及更早见过或没见过的人。" /></p>
+              </div>
+            </div>
+          )}
+
+          {chapter.block === "behavior" && (
+            <div class="vf-behavior">
+              <div class="vf-one">
+                <figure class="vf-figure">
+                  <div class="vf-frame"><img src={asset("firefly-reference")} alt="" loading="lazy" /></div>
+                  <figcaption><LocalizedText en="Reference · Firefly on a blade of grass" zh="参考 · 草叶上的萤火虫" /></figcaption>
+                </figure>
+                <div>
+                  <h3 class="vf-subtitle"><LocalizedText en="One firefly" zh="一只萤火虫" /></h3>
+                  <div class="vf-dark vf-anatomy">
+                    <span class="vf-glow" aria-hidden="true"></span>
+                    <div>
+                      <p class="vf-label"><LocalizedText en="Outer / Mid / Core" zh="外层 / 中层 / 核心" /></p>
+                      <p><LocalizedText en="A bright point with a soft glow" zh="一个带柔和光晕的亮点" /></p>
+                    </div>
+                  </div>
+                  <p class="vf-text"><LocalizedText en="Each simulated firefly cycles through a lit and an off window. A brightness envelope makes it brighten and fade within the lit window." zh="每只模拟萤火虫在亮灯窗口与熄灭窗口之间循环。亮度包络让它在亮灯窗口内渐亮渐暗。" /></p>
+                </div>
+              </div>
+
+              <h3 class="vf-subtitle"><LocalizedText en="A group of fireflies" zh="一群萤火虫" /></h3>
+              <ul class="vf-groups">
+                {groups.map((group) => (
+                  <li>
+                    <div class:list={["vf-dark vf-strip", `is-${group.state}`]} aria-hidden="true">
+                      {group.dots.map((dot) => <span style={`--x: ${dot.x}%; --cycle: ${dot.cycle}s; --start: -${dot.start}s`}></span>)}
+                    </div>
+                    <div>
+                      <p class="vf-label"><LocalizedText {...group.label} /></p>
+                      <p><LocalizedText {...group.text} /></p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p class="vf-fine"><LocalizedText en="Diagrams show phase relationships and brightness as a design model." zh="示意图展示的是相位关系和亮度的设计模型。" /></p>
+            </div>
+          )}
+
+          {chapter.block === "firmware" && (
+            <div class="vf-firmware">
+              <div class="vf-dark vf-formula">
+                <p class="vf-math">effect = disturbance<sup>0.70</sup></p>
+                <p class="vf-fine">fireflies_main.ino · updateDisturbances + loop</p>
+              </div>
+
+              <h3 class="vf-subtitle"><LocalizedText en="Parameters changed by the effect" zh="效果改变的参数" /></h3>
+              <ul class="vf-parameters">
+                {parameters.map((parameter) => (
+                  <li>
+                    <strong><LocalizedText {...parameter.name} /></strong>
+                    <code>{parameter.formula}</code>
+                    <span><LocalizedText {...parameter.result} /></span>
+                  </li>
+                ))}
+              </ul>
+
+              <h3 class="vf-subtitle">
+                <a href={kuramotoReference.url} target="_blank" rel="noopener noreferrer" class="vf-title-link"><LocalizedText en="Kuramoto phase coupling formula" zh="藏本相位耦合公式" /> <span aria-hidden="true">↗</span></a>
+              </h3>
+              <div class="vf-dark vf-formula">
+                <p class="vf-math">dθ<sub>i</sub> / dt = ω + D δ<sub>i</sub> + (K / N) Σ<sub>j</sub> sin 2π(θ<sub>j</sub> − θ<sub>i</sub>)</p>
+              </div>
+              <figure class="vf-figure">
+                <div class="vf-frame"><img class="is-inverted" src={asset("kuramoto-code")} alt="" loading="lazy" /></div>
+                <figcaption><LocalizedText en="FireflySwarm.cpp · phase differences pull active fireflies toward a shared rhythm." zh="FireflySwarm.cpp · 相位差把活跃的萤火虫拉向共同的节奏。" /></figcaption>
+              </figure>
+            </div>
+          )}
+
+          {chapter.figures && (
+            <div class="vf-figures">
+              {chapter.figures.map((figure) => (
+                <figure class:list={["vf-figure", figure.wide && "is-wide"]}>
+                  <div class="vf-frame"><img src={figure.src} alt="" loading="lazy" /></div>
+                  <figcaption><LocalizedText {...figure.caption} /></figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+
+          {chapter.body && (
+            <div class="vf-body">
+              {chapter.body.map((paragraph) => <p><LocalizedText {...paragraph} /></p>)}
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <footer class="vf-night">
+      <div class="vf-column vf-night-text" data-reveal>
+        <p class="vf-closing">
+          <LocalizedText en="“People present, light present, ecology withdraws.”" zh="“人在场，光在场，生态退场。”" />
+        </p>
+        <p class="vf-closing-source"><LocalizedText en="From the original author notes on the design intent" zh="摘自原始作者手记里的设计意图" /></p>
+        <div class="vf-night-links">
+          {links.map((link) => (
+            <a href={link.url} target="_blank" rel="noopener noreferrer"><LocalizedText {...link.label} /> <span aria-hidden="true">↗</span></a>
+          ))}
+        </div>
+        <a href="/portfolio" class="vf-back"><span aria-hidden="true">←</span> <LocalizedText en="Back to the portfolio" zh="回到作品集" /></a>
+      </div>
+    </footer>
+  </main>
+</BaseLayout>
+
+<style>
+  /* The whole canvas (header, page and footer) is the dark room. The layout pins it to the dark theme; these swap
+     that theme's clay for the gold of the LEDs, and draw the lines and cards in the same gold, faintly. */
+  :global(.portfolio-canvas:has(.vf-page)) {
+    --portfolio-canvas: #07090d;
+    --ink-line: rgb(233 210 122 / 0.34);
+    --ink-shadow: 4px 4px 0 rgb(233 210 122 / 0.1);
+    --paper: #0d1017;
+    --paper-ink: #ece6d4;
+    --p: 86% 0.115 98;
+    --pc: 20% 0.02 95;
+    --a: 86% 0.115 98;
+    --ac: 20% 0.02 95;
+    --bc: 92% 0.025 95;
+    color: #ece6d4;
+  }
+
+  .vf-page {
+    --vf-night: #07090d;
+    --vf-glow: #f2dc7a;
+    position: relative;
+    overflow: hidden;
+    margin-top: -3.5rem;
+    background: var(--vf-night);
+    color: #ece6d4;
+  }
+
+  /* Fireflies behind the cards: many at the top, fewer and fewer on the way down. */
+  .vf-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 9% 14%, var(--vf-glow) 0 1.5px, rgb(242 220 122 / 0.4) 2px, transparent 12px),
+      radial-gradient(circle at 93% 31%, var(--vf-glow) 0 2px, rgb(242 220 122 / 0.4) 2.5px, transparent 16px),
+      radial-gradient(circle at 4% 58%, var(--vf-glow) 0 1px, rgb(242 220 122 / 0.4) 1.5px, transparent 11px),
+      radial-gradient(circle at 97% 77%, var(--vf-glow) 0 1.5px, rgb(242 220 122 / 0.4) 2px, transparent 12px),
+      radial-gradient(circle at 48% 96%, var(--vf-glow) 0 1.5px, rgb(242 220 122 / 0.4) 2px, transparent 14px);
+    background-size: 100% 46rem;
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 88%);
+    animation: vf-breathe 5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes vf-breathe {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* The footer below is where the city's glow ends up. */
+  :global(.portfolio-canvas:has(.vf-page) footer.footer) {
+    margin-bottom: 0;
+    padding-bottom: 1.25rem;
+    background: #3d2a1e;
+    color: #e9e4d8;
+  }
+
+  .vf-column {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 66rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  /* ── Hero: the concept image, fading into the dark on the right and at the bottom. The field of lights is on
+     the left of the picture, so the words sit on the right. ── */
+
+  .vf-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: min(92vh, 54rem);
+    padding: 6.5rem 0 3rem;
+    background:
+      linear-gradient(270deg, var(--vf-night) 0%, color-mix(in srgb, var(--vf-night) 88%, transparent) 46%, transparent 76%),
+      linear-gradient(0deg, var(--vf-night) 0%, transparent 32%),
+      linear-gradient(180deg, color-mix(in srgb, var(--vf-night) 70%, transparent) 0%, transparent 16%),
+      url(/vanishing-fireflies/hero-field.webp) left 55% / cover no-repeat;
+  }
+
+  .vf-hero-text {
+    display: grid;
+    justify-items: start;
+    gap: 0.9rem;
+  }
+
+  .vf-hero-text > * {
+    width: min(100%, 34rem);
+    margin-left: auto;
+  }
+
+  .vf-back {
+    display: inline-flex;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    opacity: 0.75;
+    transition: opacity 150ms ease;
+  }
+
+  .vf-back:hover { opacity: 1; }
+
+  /* The title glows, as it does on the cover of the PDF. */
+  .vf-title {
+    font-size: clamp(2.4rem, 5.4vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.05;
+    color: #fbf6e2;
+    text-shadow: 0 0 0.35em rgb(242 220 122 / 0.55), 0 0 1.1em rgb(242 220 122 / 0.3);
+  }
+
+  .vf-lede {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+
+  .vf-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .vf-facts dt {
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .vf-facts dd {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .vf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .vf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-bottom: 1px solid color-mix(in oklab, oklch(var(--a)) 40%, transparent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: oklch(var(--a));
+  }
+
+  .vf-link:hover { border-color: oklch(var(--a)); }
+
+  .vf-hero-note,
+  .vf-fine {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    opacity: 0.65;
+  }
+
+  /* ── Pictures sit inside a thin gold line, as in the PDF. ── */
+
+  .vf-frame > img {
+    display: block;
+    width: 100%;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.375rem;
+  }
+
+  /* A black-on-white code screenshot, turned light on dark with its colours kept. */
+  .vf-frame > img.is-inverted { filter: invert(1) hue-rotate(180deg) brightness(0.9); }
+
+  /* ── Installation: the two photos from the cover of the PDF. ── */
+
+  .vf-installation {
+    padding-block: 2.5rem 4rem;
+  }
+
+  /* A jump to a part stops below the top bar. */
+  .vf-installation,
+  .vf-chapter { scroll-margin-top: 4.5rem; }
+
+  .vf-section-title,
+  .vf-chapter-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .vf-installation .vf-figures { margin-top: 1.5rem; }
+
+  /* ── Chapters: one paper card per part of the work. ── */
+
+  .vf-chapter {
+    position: relative;
+    margin-bottom: 3.5rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .vf-chapter-title { margin-top: 0.35rem; }
+
+  /* One firefly, drawn as the PDF draws it: a core inside two rings of glow. It breathes. */
+  .vf-glow {
+    position: relative;
+    flex: none;
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  .vf-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 999px;
+    background: #fff6c4;
+    box-shadow:
+      0 0 0 0.6rem rgb(242 220 122 / 0.4),
+      0 0 0 1.3rem rgb(242 220 122 / 0.2),
+      0 0 0 2.1rem rgb(242 220 122 / 0.1);
+    animation: vf-breathe 3.6s ease-in-out infinite;
+  }
+
+  .vf-kicker,
+  .vf-label {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .vf-kicker,
+  .vf-notes .vf-label { color: var(--vf-glow); }
+
+  .vf-summary {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    font-weight: 500;
+  }
+
+  .vf-subtitle {
+    margin-top: 2rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .vf-body,
+  .vf-text {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.5rem;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  /* ── Steps: photos in a row, each with its label and a line under it. ── */
+
+  .vf-steps {
+    display: grid;
+    grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+    margin-top: 1.75rem;
+  }
+
+  .vf-shot {
+    display: block;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    object-fit: cover;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.375rem;
+    background: #fff;
+  }
+
+  /* A product shot on white, kept whole and taken down a little so it doesn't light up the room. */
+  .vf-shot.is-whole {
+    object-fit: contain;
+    filter: brightness(0.86);
+  }
+
+  .vf-steps .vf-label {
+    margin-top: 0.75rem;
+    color: var(--vf-glow);
+  }
+
+  .vf-step-name {
+    margin-top: 0.35rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .vf-step-text {
+    margin-top: 0.35rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .vf-step-name + .vf-step-text { margin-top: 0.3rem; }
+
+  /* ── Notes: short labelled paragraphs side by side. ── */
+
+  .vf-notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1.5rem 2rem;
+    margin-top: 1.75rem;
+  }
+
+  .vf-notes p {
+    margin-top: 0.4rem;
+    line-height: 1.65;
+  }
+
+  .vf-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem 1.75rem;
+    margin-top: 2.25rem;
+  }
+
+  .vf-figure.is-wide { grid-column: 1 / -1; }
+
+  .vf-figure figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    opacity: 0.7;
+  }
+
+  /* ── Questionnaire: the counts as bars. ── */
+
+  .vf-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2.5rem;
+  }
+
+  .vf-bars,
+  .vf-places ul { margin-top: 0.75rem; }
+
+  .vf-bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 1rem;
+    padding-block: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .vf-count {
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+
+  .vf-bar {
+    grid-column: 1 / -1;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .vf-bar::before {
+    content: "";
+    display: block;
+    width: min(var(--share), 100%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--vf-glow);
+  }
+
+  .vf-places li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    font-size: 0.9375rem;
+  }
+
+  .vf-places .vf-fine { margin-top: 0.75rem; }
+
+  /* ── Inset panels, darker than the card: where a light has to be seen against black. ── */
+
+  .vf-dark {
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: #030407;
+    color: #ece6d4;
+  }
+
+  .vf-dark .vf-label { color: var(--vf-glow); }
+
+  .vf-one {
+    display: grid;
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+    margin-top: 2rem;
+  }
+
+  .vf-one .vf-subtitle { margin-top: 0; }
+
+  .vf-anatomy {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .vf-anatomy p + p { margin-top: 0.35rem; }
+
+  .vf-groups {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem;
+  }
+
+  .vf-groups li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .vf-groups p + p {
+    margin-top: 0.3rem;
+    line-height: 1.5;
+  }
+
+  /* The strip the dots sit on: a thin line through the middle, as in the PDF's diagram. */
+  .vf-strip {
+    position: relative;
+    height: 3.5rem;
+    background-image: linear-gradient(rgb(242 220 122 / 0.18), rgb(242 220 122 / 0.18));
+    background-size: calc(100% - 2.5rem) 1px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* One flash cycle: brighten and fade in the lit window, then stay low through the off window. */
+  .vf-strip span {
+    position: absolute;
+    top: 50%;
+    left: var(--x);
+    width: 0.6rem;
+    height: 0.6rem;
+    margin: -0.3rem;
+    border-radius: 999px;
+    background: #fff6c4;
+    box-shadow: 0 0 0 0.3rem rgb(242 220 122 / 0.3), 0 0 0.7rem 0.4rem rgb(242 220 122 / 0.2);
+    animation: vf-flash var(--cycle) ease-in-out var(--start) infinite;
+  }
+
+  .vf-strip.is-disturbed span {
+    scale: 0.55;
+    animation-name: vf-flash-dim;
+  }
+
+  @keyframes vf-flash {
+    0%, 55%, 100% { opacity: 0.18; transform: scale(0.6); }
+    27% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes vf-flash-dim {
+    0%, 55%, 100% { opacity: 0.12; transform: translateX(0) scale(0.6); }
+    27% { opacity: 0.6; transform: translateX(0.5rem) scale(1); }
+  }
+
+  /* ── Firmware: the mapping, its parameters and the coupling formula. ── */
+
+  .vf-formula {
+    margin-top: 1.25rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .vf-math {
+    font-family: var(--font-heading);
+    font-size: clamp(1rem, 2.4vw, 1.3rem);
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--vf-glow);
+    overflow-wrap: anywhere;
+  }
+
+  .vf-math :is(sub, sup) { font-size: 0.7em; }
+
+  .vf-formula .vf-fine { margin-top: 0.5rem; }
+
+  .vf-parameters { margin-top: 0.75rem; }
+
+  .vf-parameters li {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 17rem) minmax(0, 1fr);
+    gap: 0.25rem 1.5rem;
+    align-items: baseline;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    font-size: 0.9375rem;
+  }
+
+  .vf-parameters code {
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+
+  .vf-title-link {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  .vf-title-link:hover { border-color: currentColor; }
+
+  .vf-firmware > .vf-figure { margin-top: 2rem; }
+
+  /* ── Three swarms ── */
+
+  .vf-swarms ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+    margin-top: 0.9rem;
+  }
+
+  .vf-swarms li {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    padding-top: 0.75rem;
+    border-top: 1.5px solid var(--ink-line);
+  }
+
+  .vf-swarms .vf-label { color: var(--vf-glow); }
+
+  /* ── The end of the page: the glow of the city comes up from below, and only a few fireflies are left. ── */
+
+  .vf-night {
+    position: relative;
+    margin-top: 2rem;
+    padding: 12rem 0 6rem;
+    color: #e9e4d8;
+    background: linear-gradient(to bottom, transparent 0%, rgb(214 132 66 / 0.07) 45%, #3d2a1e 100%);
+  }
+
+  .vf-night::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 14% 22%, #fff6c4 0 2px, rgb(242 220 122 / 0.5) 3px, transparent 18px),
+      radial-gradient(circle at 46% 9%, #fff6c4 0 2.5px, rgb(242 220 122 / 0.5) 3.5px, transparent 21px),
+      radial-gradient(circle at 81% 27%, #fff6c4 0 1.5px, rgb(242 220 122 / 0.5) 2.5px, transparent 13px);
+    animation: vf-breathe 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .vf-night-text {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+
+  .vf-closing {
+    max-width: 38rem;
+    font-family: var(--font-heading);
+    font-size: clamp(1.25rem, 2.6vw, 1.625rem);
+    line-height: 1.4;
+  }
+
+  .vf-closing-source {
+    font-size: 0.875rem;
+    opacity: 0.65;
+  }
+
+  .vf-night-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .vf-night-links a {
+    border-bottom: 1px solid rgb(233 228 216 / 0.4);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .vf-night-links a:hover { border-color: #e9e4d8; }
+
+  .vf-night .vf-back { margin-top: 1rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vf-page::before,
+    .vf-glow::before,
+    .vf-night::before,
+    .vf-strip span {
+      animation: none;
+    }
+
+    .vf-strip.is-disturbed span { opacity: 0.45; }
+  }
+
+  @media (max-width: 900px) {
+    .vf-steps { grid-template-columns: repeat(min(var(--steps), 3), minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 720px) {
+    .vf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vf-figures,
+    .vf-charts,
+    .vf-one,
+    .vf-groups li,
+    .vf-swarms ul { grid-template-columns: minmax(0, 1fr); }
+    .vf-groups li { gap: 0.6rem; }
+    .vf-parameters li { grid-template-columns: minmax(0, 1fr); }
+    .vf-hero {
+      min-height: 0;
+      /* The picture is a fixed 22rem tall here, so the fade ends in the dark just before it does. */
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--vf-night) 60%, transparent) 0, transparent 5.5rem),
+        linear-gradient(180deg, transparent 5rem, var(--vf-night) 21rem),
+        url(/vanishing-fireflies/hero-field.webp) left top / auto 22rem no-repeat;
+      padding-top: 13rem;
+    }
+  }
+</style>

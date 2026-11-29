@@ -2,8 +2,9 @@
 // linkLabel / linkLabelZh name the outbound button when it isn't a GitHub repository.
 // playUrl adds a "Play" button and jamUrl a "Jam entry" button next to the source link.
 // portfolioPdf links this project's pages from the portfolio PDF; portfolioPages is their range there.
-// pageUrl sends the card to the project's own page instead of opening its pop-up.
-const { title, titleZh, img, coverPending, desc, descZh, url, playUrl, jamUrl, portfolioPdf, portfolioPages, badge, category, teamProject, tags, projectId, pageUrl, linkLabel, linkLabelZh, target = "_blank" } = Astro.props;
+// pageUrl sends the card to the project's own page instead of opening its pop-up; playthrough says that page has a
+// playthrough video, which the button then names.
+const { title, titleZh, img, coverPending, desc, descZh, url, playUrl, jamUrl, portfolioPdf, portfolioPages, badge, category, teamProject, tags, projectId, pageUrl, playthrough, linkLabel, linkLabelZh, target = "_blank" } = Astro.props;
 import { Image } from "astro:assets";
 import LocalizedText from "./LocalizedText.astro";
 import ProjectDetails from "./ProjectDetails.astro";
@@ -74,8 +75,8 @@ const CardContent = projectId ? "div" : "a";
   </CardContent>
   {projectId && <div class="px-4 pb-4 flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
     {pageUrl && <a href={pageUrl} class="relative z-10 btn btn-sm btn-primary">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg>
-      <LocalizedText en="Playthrough & details" zh="游玩视频与详情" /> <span aria-hidden="true">→</span>
+      {playthrough && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg>}
+      {playthrough ? <LocalizedText en="Playthrough & details" zh="游玩视频与详情" /> : <LocalizedText en="Project details" zh="项目详情" />} <span aria-hidden="true">→</span>
     </a>}
     {playUrl && <a href={playUrl} target="_blank" rel="noopener noreferrer" class="relative z-10 btn btn-sm btn-primary">
       <LocalizedText en="Play" zh="试玩" /> <span aria-hidden="true">↗</span>

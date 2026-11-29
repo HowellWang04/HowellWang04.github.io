@@ -6,6 +6,7 @@
 // The text comes from projectDetails, the same as the pop-ups; the pictures for each part are listed here.
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import LocalizedText from "../../components/LocalizedText.astro";
+import SectionBar from "../../components/SectionBar.astro";
 import { featuredProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
 
@@ -116,9 +117,16 @@ const links = [
   { label: { en: "Portfolio PDF", zh: "作品集 PDF" }, url: `${project.portfolioPdf}` },
   ...(details.links ?? []),
 ];
+
+// The parts of the page the top bar jumps to: the video, then one per chapter.
+const sections = [
+  { id: "playthrough", en: "Full playthrough", zh: "完整游玩" },
+  ...details.contributionGroups.map((group, index) => ({ id: `part-${index + 1}`, ...group.title })),
+];
 ---
 
 <BaseLayout title="Coal Echoes | Guanhao Wang" description={project.desc} image={asset("hero-gate")}>
+  <SectionBar slot="section-bar" title={{ en: project.title, zh: project.titleZh }} {sections} />
   <main slot="hero" class="ce-page">
     <!-- Faint stamps behind the page, like the ink on a scrapbook page that shows through. -->
     <img class="ce-watermark is-right" style="--top: 16%; --turn: 12deg" src={asset("deco/stamp-Postmark1980")} alt="" aria-hidden="true" />
@@ -196,7 +204,7 @@ const links = [
       {details.contributionGroups.map((group, index) => {
         const chapter = chapters[index] ?? { figures: [] };
         return (
-          <section class="ce-chapter paper" data-reveal>
+          <section id={`part-${index + 1}`} class="ce-chapter paper" data-reveal>
             <header class="ce-chapter-head">
               <img class:list={["ce-sticker", chapter.stamp && "is-stamp"]} src={asset(`deco/${chapter.sticker ?? chapter.stamp}`)} alt="" aria-hidden="true" />
               <h2 class="ce-chapter-title"><LocalizedText {...group.title} /></h2>
@@ -461,6 +469,10 @@ const links = [
   .ce-video-wrap {
     padding-block: 2.5rem 4rem;
   }
+
+  /* A jump to a part stops below the top bar. */
+  .ce-video-wrap,
+  .ce-chapter { scroll-margin-top: 4.5rem; }
 
   .ce-section-title,
   .ce-chapter-title {

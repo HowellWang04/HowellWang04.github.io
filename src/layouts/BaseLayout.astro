@@ -20,6 +20,9 @@ const {
   title = SITE_TITLE,
   description = SITE_DESCRIPTION,
   ogType,
+  // Pins the page (header and footer included) to one theme whatever the visitor picked, for a page that only
+  // makes sense in the dark.
+  theme,
 } = Astro.props;
 ---
 
@@ -44,8 +47,10 @@ const {
     <noscript><style>:is([data-reveal], [data-intro], [data-reveal-children] > *):not(.is-revealed) { opacity: 1 !important; }</style></noscript>
   </head>
   <body>
-    <div class="portfolio-canvas flex min-h-[100dvh] flex-col">
+    <div class="portfolio-canvas flex min-h-[100dvh] flex-col" data-theme={theme}>
       <Header title={SITE_TITLE} />
+      <!-- A project page puts its SectionBar here: it takes the header's place once the page has scrolled. -->
+      <slot name="section-bar" />
       <div class="flex flex-1 flex-col" transition:name="page" transition:animate={pageSlide}>
         <!-- Full-width opening that sits outside the centred column (used by the home page). -->
         <slot name="hero" />

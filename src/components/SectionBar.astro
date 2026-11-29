@@ -1,0 +1,181 @@
+---
+// On a project page the top bar turns into the page's own contents once the opening has scrolled away: the
+// project's name (back to the top), then its sections, numbered, each a jump to that part. The section being read
+// is marked, and a line along the bottom of the bar fills as the page goes by. Scrolling back to the top brings the
+// site's header back.
+// It goes in BaseLayout's "section-bar" slot, so it sits over the header and outside the part of the page that
+// slides on a page change.
+import LocalizedText from "./LocalizedText.astro";
+
+type Text = { en: string; zh: string };
+type Props = { title: Text; sections: ({ id: string } & Text)[] };
+const { title, sections } = Astro.props as Props;
+---
+
+<nav class="section-bar" data-section-bar aria-label="Sections" inert>
+  <div class="section-row" data-section-row>
+    <a href="#top" class="section-title"><LocalizedText {...title} /> <span aria-hidden="true">↑</span></a>
+    {sections.map((section, index) => (
+      <a href={`#${section.id}`} data-section-link={section.id}>
+        <span class="section-number">{String(index + 1).padStart(2, "0")} /</span> <LocalizedText en={section.en} zh={section.zh} />
+      </a>
+    ))}
+  </div>
+  <span class="section-progress" data-section-progress></span>
+</nav>
+
+<script>
+  import { lenis } from "../scripts/smooth-scroll";
+
+  let listeners: AbortController | undefined;
+
+  const setup = () => {
+    listeners?.abort();
+    const bar = document.querySelector<HTMLElement>("[data-section-bar]");
+    if (!bar) return;
+    listeners = new AbortController();
+    const { signal } = listeners;
+
+    const row = bar.querySelector<HTMLElement>("[data-section-row]")!;
+    const progress = bar.querySelector<HTMLElement>("[data-section-progress]")!;
+    const links = [...bar.querySelectorAll<HTMLAnchorElement>("[data-section-link]")];
+    const targets = links.map((link) => document.getElementById(link.dataset.sectionLink!)!);
+    let current = -1;
+
+    const update = () => {
+      // A section counts as reached once its top is a little below the bar.
+      const line = bar.offsetHeight + 24;
+      const tops = targets.map((target) => target.getBoundingClientRect().top);
+
+      const visible = tops[0] <= line + 40;
+      bar.classList.toggle("is-visible", visible);
+      bar.inert = !visible;
+
+      const reached = tops.filter((top) => top <= line).length - 1;
+      const next = visible ? Math.max(reached, 0) : -1;
+      if (next !== current) {
+        current = next;
+        links.forEach((link, index) => link.setAttribute("aria-current", String(index === current)));
+        // Keep the marked title in view when the row is too long for the bar.
+        const link = links[current];
+        if (link) row.scrollTo({ left: link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2, behavior: "smooth" });
+      }
+
+      // The line fills from the first section to the end of the page.
+      const start = tops[0] + window.scrollY - line;
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      const share = end > start ? (window.scrollY - start) / (end - start) : 0;
+      progress.style.transform = `scaleX(${Math.min(Math.max(share, 0), 1)})`;
+    };
+
+    bar.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a");
+      if (!link) return;
+      event.preventDefault();
+      const id = link.dataset.sectionLink;
+      const target = id && document.getElementById(id);
+      const top = target ? target.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 16 : 0;
+      if (lenis) lenis.scrollTo(top);
+      else window.scrollTo({ top });
+      history.replaceState(history.state, "", id ? `#${id}` : location.pathname);
+    }, { signal });
+
+    window.addEventListener("scroll", update, { passive: true, signal });
+    window.addEventListener("resize", update, { signal });
+    update();
+  };
+
+  document.addEventListener("astro:page-load", setup);
+  setup();
+</script>
+
+<style>
+  .section-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 55;
+    height: 3.5rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    background: var(--portfolio-canvas);
+    color: oklch(var(--bc));
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 320ms;
+  }
+
+  .section-bar.is-visible {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /* One line of titles. A row too long for the bar scrolls sideways, and fades out at the right edge to say so. */
+  .section-row {
+    display: flex;
+    align-items: stretch;
+    gap: 1.75rem;
+    height: 100%;
+    padding-inline: 1rem 3rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+
+  .section-row::-webkit-scrollbar { display: none; }
+
+  a {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4em;
+    font-family: var(--font-heading);
+    font-size: 0.8125rem;
+    opacity: 0.6;
+    transition: opacity 180ms ease;
+  }
+
+  a:hover,
+  a[aria-current="true"],
+  .section-title { opacity: 1; }
+
+  .section-title { font-weight: 700; }
+
+  /* The section being read is underlined, just above the progress line. */
+  a[aria-current="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0.7rem;
+    height: 1.5px;
+    background: oklch(var(--a));
+  }
+
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -0.6rem;
+  }
+
+  .section-progress {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: oklch(var(--a));
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /* Phones keep the round menu button in the top right corner; the row stops short of it. */
+  @media (max-width: 639px) {
+    .section-row {
+      gap: 1.25rem;
+      margin-right: 3.75rem;
+      padding-inline: 1rem 2rem;
+      mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .section-bar { transition: none; }
+  }
+</style>
