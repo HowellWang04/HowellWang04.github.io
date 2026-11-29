@@ -78,6 +78,40 @@ const chapters = [
   },
 ];
 
+// Third-party assets and tools the main scene actually uses, shown in the Credits pop-up. by is left out where unknown.
+const store = "https://assetstore.unity.com/packages/";
+const freesound = "https://freesound.org/people/";
+const credits: { name: string; nameZh?: string; url?: string; by?: string; en: string; zh: string }[] = [
+  { name: "Industrial Harbour", url: `${store}3d/environments/industrial/industrial-harbour-283325`, by: "Leartes Studios", en: "factory buildings, fences, industrial structures", zh: "厂区建筑、围栏和工业构件" },
+  { name: "RockyDesert", url: `${store}3d/environments/landscapes/rockydesert-209196`, en: "rocks, dry grass, dead trees, pebbles", zh: "岩石、枯草、枯树和小石子" },
+  { name: "Military Supplies VOL.4 Furniture", url: `${store}3d/props/furniture/military-supplies-vol-4-furniture-170276`, by: "Dekogon Studios", en: "guardhouse bed, lockers, table and chairs", zh: "门卫室的床、铁皮柜和桌椅" },
+  { name: "Individual models from Sketchfab", nameZh: "Sketchfab 上的零散模型", en: "concrete stairs, locker, old door", zh: "混凝土楼梯、储物柜和旧门" },
+  { name: "MapMagic 2", url: `${store}tools/terrain/mapmagic-2-165180`, by: "Denis Pahunov", en: "terrain tiling and level of detail", zh: "地形分块和细节层次" },
+  { name: "DOTween", url: "https://dotween.demigiant.com/", by: "Demigiant", en: "UI animation", zh: "UI 动效" },
+  { name: "UIEffect", url: "https://github.com/mob-sakai/UIEffect", by: "mob-sakai", en: "UI effects", zh: "UI 特效" },
+  { name: "Halftone shader", url: "https://github.com/daniel-ilett/shaders-halftone", by: "Daniel Ilett", en: "adapted for the main menu, MIT license", zh: "改写后用于主菜单，MIT 许可" },
+  { name: "Kloofendal 48d Partly Cloudy", url: "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky", by: "Poly Haven", en: "daytime sky, CC0", zh: "白天的天空，CC0" },
+  { name: "Qwantani Moonrise", url: "https://polyhaven.com/a/qwantani_moonrise_puresky", by: "Poly Haven", en: "night sky, CC0", zh: "夜晚的天空，CC0" },
+  { name: "Ground textures", nameZh: "地面贴图", url: "https://polyhaven.com/", by: "Poly Haven", en: "CC0", zh: "CC0" },
+  { name: "USGS Sheep Range 1 m DEM", en: "terrain elevation data, public domain", zh: "地形高度数据，公有领域" },
+  { name: "Guitar soundtrack", url: `${freesound}txirimiri/sounds/261608/`, by: "txirimiri", en: "menu music, Freesound, CC0", zh: "主菜单音乐，Freesound，CC0" },
+  { name: "Not To Notice", url: `${freesound}Andrewkn/sounds/504540/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
+  { name: "Dunes", url: `${freesound}Andrewkn/sounds/447511/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
+  { name: "Wandering", url: `${freesound}Andrewkn/sounds/455855/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
+  { name: "Freesound field recordings", nameZh: "Freesound 实录素材", url: "https://freesound.org/", en: "edited into the sound effects, CC0", zh: "剪辑成音效，CC0" },
+  { name: "Fonts", nameZh: "字体", en: "Imprima, Bitter, Source Han Serif, FZBiaoYaSong", zh: "Imprima、Bitter、思源宋体、方正标雅宋" },
+  { name: "Claude Code, Codex", en: "AI assistants for code and documentation", zh: "AI 助手，协助写代码和文档" },
+];
+
+// The pop-up shows the credits under five headings, each a run of the list above.
+const creditGroups = [
+  { title: { en: "Environment art", zh: "场景美术" }, items: credits.slice(0, 4) },
+  { title: { en: "Tools and code", zh: "工具和代码" }, items: credits.slice(4, 8) },
+  { title: { en: "Sky and terrain", zh: "天空和地形" }, items: credits.slice(8, 12) },
+  { title: { en: "Music and sound", zh: "音乐和音效" }, items: credits.slice(12, 17) },
+  { title: { en: "Fonts and AI assistance", zh: "字体和 AI 协助" }, items: credits.slice(17) },
+];
+
 const links = [
   { label: { en: "Portfolio PDF", zh: "作品集 PDF" }, url: `${project.portfolioPdf}` },
   ...(details.links ?? []),
@@ -106,11 +140,39 @@ const links = [
         </dl>
         <div class="ce-actions">
           <a href="#playthrough" class="btn btn-primary btn-sm"><LocalizedText en="Watch the playthrough" zh="观看完整游玩" /> <span aria-hidden="true">↓</span></a>
+          <button type="button" class="btn btn-primary btn-sm" data-credits-open><LocalizedText en="Credits" zh="素材来源" /></button>
           <a href={project.url} target="_blank" rel="noopener noreferrer" class="ce-link">GitHub <span aria-hidden="true">↗</span></a>
-          <a href={project.portfolioPdf} target="_blank" rel="noopener noreferrer" class="ce-link"><LocalizedText en={`Portfolio PDF · pp. ${project.portfolioPages}`} zh={`作品集 PDF · 第 ${project.portfolioPages} 页`} /> <span aria-hidden="true">↗</span></a>
-        </div>
+          <a href={project.portfolioPdf} target="_blank" rel="noopener noreferrer" class="ce-link"><LocalizedText en={`Portfolio PDF · pp. ${project.portfolioPages}`} zh={`作品集 PDF · 第 ${project.portfolioPages} 页`} /> <span aria-hidden="true">↗</span></a>        </div>
       </div>
     </header>
+
+    <dialog class="ce-credits-dialog paper" data-credits data-lenis-prevent aria-labelledby="ce-credits-title">
+      <header class="ce-credits-head">
+        <h2 id="ce-credits-title" class="ce-chapter-title"><LocalizedText en="Third-party assets and tools" zh="第三方素材和工具" /></h2>
+        <form method="dialog">
+          <button class="btn btn-sm btn-ghost" autofocus><LocalizedText en="Close" zh="关闭" /><span aria-hidden="true">×</span></button>
+        </form>
+      </header>
+      <p class="ce-credits-lede"><LocalizedText en="Coal Echoes is a solo project. These are the outside assets and tools the game uses." zh="Coal Echoes 是个人项目。下面是游戏里用到的外部素材和工具。" /></p>
+      {creditGroups.map((group) => (
+        <section class="ce-credit-group">
+          <h3 class="ce-credit-heading"><LocalizedText {...group.title} /></h3>
+          <ul class="ce-credits">
+            {group.items.map((credit) => (
+              <li>
+                <span class="ce-credit-name">
+                  {credit.url
+                    ? <a href={credit.url} target="_blank" rel="noopener noreferrer"><LocalizedText en={credit.name} zh={credit.nameZh ?? credit.name} /></a>
+                    : <LocalizedText en={credit.name} zh={credit.nameZh ?? credit.name} />}
+                </span>
+                <span class="ce-credit-by">{credit.by}</span>
+                <span class="ce-credit-note"><LocalizedText en={credit.en} zh={credit.zh} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </dialog>
 
     <div class="ce-column">
       <section id="playthrough" class="ce-video-wrap" data-reveal>
@@ -206,6 +268,18 @@ const links = [
     }
   }
   if (!customElements.get("ce-video")) customElements.define("ce-video", CoalEchoesVideo);
+
+  // The Credits pop-up: the page stays still behind it, and a click on the backdrop closes it.
+  import { lenis } from "../../scripts/smooth-scroll";
+  const creditsDialog = document.querySelector<HTMLDialogElement>("[data-credits]");
+  document.querySelector("[data-credits-open]")?.addEventListener("click", () => {
+    lenis?.stop();
+    creditsDialog?.showModal();
+  });
+  creditsDialog?.addEventListener("click", (event) => {
+    if (event.target === creditsDialog) creditsDialog.close();
+  });
+  creditsDialog?.addEventListener("close", () => lenis?.start());
 </script>
 
 <style>
@@ -292,7 +366,7 @@ const links = [
   }
 
   .ce-hero-text > * {
-    width: min(100%, 32rem);
+    width: min(100%, 34rem);
     margin-left: auto;
   }
 
@@ -322,8 +396,6 @@ const links = [
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 2rem;
-    padding-block: 0.75rem;
-    border-block: 1.5px solid var(--ink-line);
   }
 
   .ce-facts dt {
@@ -340,7 +412,7 @@ const links = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.5rem;
+    gap: 0.75rem;
   }
 
   .ce-link {
@@ -524,6 +596,70 @@ const links = [
     font-size: 1rem;
     line-height: 1.7;
   }
+
+  /* ── Credits: a paper card that opens over the page from the hero's Credits link. ── */
+
+  .ce-credits-dialog {
+    width: min(52rem, calc(100vw - 2rem));
+    max-height: min(85vh, 46rem);
+    margin: auto;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    overflow-y: auto;
+  }
+
+  .ce-credits-dialog::backdrop { background: rgb(28 27 26 / 0.55); }
+
+  /* Close sits on its own line at the top right, with the title below it. */
+  .ce-credits-head {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+  }
+
+  .ce-credits-head form { align-self: flex-end; }
+
+  .ce-credits-lede {
+    margin-top: 0.75rem;
+    line-height: 1.6;
+  }
+
+  .ce-credit-group { margin-top: 1.75rem; }
+
+  .ce-credit-heading {
+    margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ce-credits { font-size: 0.95rem; line-height: 1.5; }
+
+  /* Three columns that line up down the whole card: what it is, who made it, what it is used for. */
+  .ce-credits li {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 9rem) minmax(0, 1fr);
+    gap: 0.25rem 1.25rem;
+    align-items: baseline;
+    padding-block: 0.3rem;
+  }
+
+  .ce-credit-name { font-weight: 600; }
+
+  @media (max-width: 720px) {
+    .ce-credits li { grid-template-columns: minmax(0, 1fr); }
+    .ce-credit-by:empty { display: none; }
+  }
+
+  .ce-credits a {
+    border-bottom: 1px solid color-mix(in oklab, oklch(var(--a)) 40%, transparent);
+    font-weight: 600;
+    color: oklch(var(--a));
+  }
+
+  .ce-credits a:hover { border-color: oklch(var(--a)); }
+
+  .ce-credit-note { opacity: 0.75; }
 
   .ce-hand {
     font-family: var(--font-hand);
