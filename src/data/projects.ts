@@ -20,6 +20,7 @@ export const featuredProjects = [
     titleZh: "Vanishing Fireflies 消逝的萤火虫",
     projectId: "project-fireflies",
     pageUrl: "/portfolio/vanishing-fireflies",
+    video: true,
     portfolioPdf: "/portfolio-pages/vanishing-fireflies.pdf",
     portfolioPages: "21–35",
     img: "/fireflies-cover.jpg",
