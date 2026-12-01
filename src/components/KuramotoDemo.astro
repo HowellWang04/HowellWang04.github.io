@@ -26,6 +26,12 @@ import LocalizedText from "./LocalizedText.astro";
   <div class="kd-body">
     <figure class="kd-circle">
       <canvas data-circle aria-label="Phase of each firefly"></canvas>
+      <!-- The outcome sits with its picture: how in step the visible fireflies are. -->
+      <div class="kd-r">
+        <span class="kd-r-label"><LocalizedText en="Sync r" zh="同步度 r" /></span>
+        <output data-out="r">0.00</output>
+        <span class="kd-meter"><span data-out-bar="r"></span></span>
+      </div>
       <!-- A legend, one key per mark, instead of a paragraph under the circle. -->
       <figcaption>
         <ul class="kd-legend">
@@ -37,44 +43,71 @@ import LocalizedText from "./LocalizedText.astro";
       </figcaption>
     </figure>
 
+    <!-- The panel reads top to bottom as the firmware does: the sync from Unity, then the two sensors merging into
+         one disturbance, then what the disturbance changes. -->
     <div class="kd-panel">
       <label class="kd-control">
         <span class="kd-control-head">
-          <LocalizedText en="Coupling K (the sync value from Unity)" zh="耦合 K（Unity 发来的同步值）" />
+          <LocalizedText en="Sync from Unity" zh="Unity 发来的同步值" />
           <output data-out="sync">0.50</output>
         </span>
         <input type="range" min="0" max="0.5" step="0.01" value="0.5" data-in="sync" />
+        <span class="kd-hint"><LocalizedText en="Start Sync sends 0.5, Stop Sync sends 0" zh="开始同步发 0.5，停止同步发 0" /></span>
       </label>
 
-      <label class="kd-control">
-        <span class="kd-control-head">
-          <LocalizedText en="Visitor distance (radar)" zh="参与者距离（雷达）" />
-          <output data-out="distance">300 cm</output>
-        </span>
-        <input type="range" min="60" max="300" step="5" value="300" data-in="distance" />
-        <span class="kd-hint"><LocalizedText en="Full effect within 120 cm, none beyond 220 cm" zh="120 cm 以内效果最强，220 cm 以外没有效果" /></span>
-      </label>
+      <div class="kd-flow">
+        <div class="kd-sources">
+          <div class="kd-source">
+            <label class="kd-control">
+              <span class="kd-control-head">
+                <LocalizedText en="Radar: visitor distance" zh="雷达：参与者距离" />
+                <output data-out="distance">300 cm</output>
+              </span>
+              <input type="range" min="60" max="300" step="5" value="300" data-in="distance" />
+            </label>
+            <span class="kd-amount"><span class="kd-amount-label"><LocalizedText en="Reading" zh="读数" /></span><span class="kd-meter"><span data-out-bar="radar"></span></span><output data-out="radar">0.00</output></span>
+            <span class="kd-hint"><LocalizedText en="Full within 120 cm, none beyond 220 cm" zh="120 cm 以内为 1，220 cm 以外为 0" /></span>
+          </div>
+          <div class="kd-source">
+            <span class="kd-control-head"><LocalizedText en="Light sensor" zh="光照传感器" /></span>
+            <button type="button" class="kd-button kd-torch" aria-pressed="false" data-in="flashlight"><LocalizedText en="Flashlight" zh="手电筒" /></button>
+            <span class="kd-amount"><span class="kd-amount-label"><LocalizedText en="Reading" zh="读数" /></span><span class="kd-meter"><span data-out-bar="light"></span></span><output data-out="light">0.00</output></span>
+            <span class="kd-hint"><LocalizedText en="A bright light reads 1" zh="强光照射时为 1" /></span>
+          </div>
+        </div>
+
+        <span class="kd-join is-merge" aria-hidden="true"></span>
+
+        <div class="kd-total">
+          <span class="kd-control-head">
+            <LocalizedText en="Disturbance" zh="扰动" />
+            <output data-out="disturbance">0.00</output>
+          </span>
+          <span class="kd-meter is-big"><span data-out-bar="disturbance"></span></span>
+          <span class="kd-hint"><LocalizedText en="The stronger sensor plus half the weaker, eased in and out over about a second" zh="取较强的传感器，加上较弱的一半，在一秒左右里渐变过去" /></span>
+        </div>
+
+        <span class="kd-join" aria-hidden="true"></span>
+
+        <dl class="kd-effects">
+          <div><dt><LocalizedText en="Coupling K" zh="耦合 K" /></dt><dd><output data-out="K">0.50</output></dd></div>
+          <div><dt><LocalizedText en="Phase drift D" zh="相位漂移 D" /></dt><dd><output data-out="D">0.00</output></dd></div>
+          <div><dt><LocalizedText en="Visible" zh="可见数量" /></dt><dd><output data-out="active">8 / 8</output></dd></div>
+          <div><dt><LocalizedText en="Brightness" zh="亮度" /></dt><dd><output data-out="brightness">100%</output></dd></div>
+        </dl>
+      </div>
+
+      <p class="kd-formula" aria-label="Kuramoto phase update">
+        dθ<sub>i</sub>/dt = ω + <b data-out="D">0.00</b> δ<sub>i</sub> + (<b data-out="K">0.50</b> / N) Σ<sub>j</sub> sin 2π(θ<sub>j</sub> − θ<sub>i</sub>)
+      </p>
 
       <div class="kd-buttons">
-        <button type="button" class="kd-button" aria-pressed="false" data-in="flashlight"><LocalizedText en="Flashlight (light sensor)" zh="手电筒（光照传感器）" /></button>
         <button type="button" class="kd-button" data-in="scatter"><LocalizedText en="Scatter phases" zh="打乱相位" /></button>
         <button type="button" class="kd-button kd-pause" aria-pressed="false" aria-label="Pause" data-in="pause">
           <svg class="kd-icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="0.6" /><rect x="7.2" y="1.5" width="2.8" height="9" rx="0.6" /></svg>
           <svg class="kd-icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" /></svg>
         </button>
       </div>
-
-      <dl class="kd-readout">
-        <div class="is-main"><dt><LocalizedText en="Sync r" zh="同步度 r" /></dt><dd><output data-out="r">0.00</output><span class="kd-meter"><span data-out-bar="r"></span></span></dd></div>
-        <div><dt><LocalizedText en="Disturbance" zh="扰动" /></dt><dd><output data-out="disturbance">0.00</output><span class="kd-meter"><span data-out-bar="disturbance"></span></span></dd></div>
-        <div><dt><LocalizedText en="Visible fireflies" zh="可见萤火虫" /></dt><dd><output data-out="active">8 / 8</output></dd></div>
-        <div><dt><LocalizedText en="Brightness" zh="亮度" /></dt><dd><output data-out="brightness">100%</output></dd></div>
-      </dl>
-
-      <p class="kd-formula" aria-label="Kuramoto phase update">
-        dθ<sub>i</sub>/dt = ω + <b data-out="D">0.00</b> δ<sub>i</sub> + (<b data-out="K">0.50</b> / N) Σ<sub>j</sub> sin 2π(θ<sub>j</sub> − θ<sub>i</sub>)
-      </p>
-      <p class="kd-hint"><LocalizedText en="K falls as disturbance rises; D, the phase drift, rises as disturbance rises or sync is turned down." zh="扰动越大，K 越小；扰动变大或同步调低时，相位漂移 D 变大。" /></p>
     </div>
   </div>
 </div>
@@ -129,7 +162,7 @@ import LocalizedText from "./LocalizedText.astro";
     const circle = root.querySelector<HTMLCanvasElement>("[data-circle]")!;
     const timeline = root.querySelector<HTMLCanvasElement>("[data-timeline]")!;
     const input = (name: string) => root.querySelector<HTMLInputElement & HTMLButtonElement>(`[data-in="${name}"]`)!;
-    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const put = (name: string, text: string) => root.querySelectorAll<HTMLElement>(`[data-out="${name}"]`).forEach((element) => (element.textContent = text));
     const bar = (name: string) => root.querySelector<HTMLElement>(`[data-out-bar="${name}"]`)!;
 
     let syncTarget = Number(input("sync").value);
@@ -154,7 +187,7 @@ import LocalizedText from "./LocalizedText.astro";
     };
     scatter();
     // the readouts of the last step, drawn each frame
-    let state = { effect: 0, K: 0, D: 0, active: COUNT, brightness: 1 };
+    let state = { radar: 0, light: 0, effect: 0, K: 0, D: 0, active: COUNT, brightness: 1 };
 
     function step(dt: number) {
       clock += dt * 1000;
@@ -192,7 +225,7 @@ import LocalizedText from "./LocalizedText.astro";
 
       // renderAllSwarms: fewer and dimmer fireflies as the effect rises
       const active = Math.max(1, Math.trunc(COUNT - effect * MAX_REMOVED));
-      state = { effect, K, D, active, brightness: 1 - effect * MAX_BRIGHTNESS_REDUCTION };
+      state = { radar, light, effect, K, D, active, brightness: 1 - effect * MAX_BRIGHTNESS_REDUCTION };
 
       // the timeline's sample: how bright each firefly shows, 0 for a hidden one
       sinceSample += dt;
@@ -349,24 +382,28 @@ import LocalizedText from "./LocalizedText.astro";
       drawStrip();
       drawTimeline();
       drawCircle(r, mean);
-      out("r").textContent = r.toFixed(2);
+      put("r", r.toFixed(2));
       bar("r").style.width = `${r * 100}%`;
-      out("disturbance").textContent = disturbance.toFixed(2);
+      put("radar", state.radar.toFixed(2));
+      bar("radar").style.width = `${state.radar * 100}%`;
+      put("light", state.light.toFixed(2));
+      bar("light").style.width = `${state.light * 100}%`;
+      put("disturbance", disturbance.toFixed(2));
       bar("disturbance").style.width = `${disturbance * 100}%`;
-      out("active").textContent = `${state.active} / ${COUNT}`;
-      out("brightness").textContent = `${Math.round(state.brightness * 100)}%`;
-      out("K").textContent = state.K.toFixed(2);
-      out("D").textContent = state.D.toFixed(2);
+      put("active", `${state.active} / ${COUNT}`);
+      put("brightness", `${Math.round(state.brightness * 100)}%`);
+      put("K", state.K.toFixed(2));
+      put("D", state.D.toFixed(2));
     }
 
     // ── Controls ──
     input("sync").addEventListener("input", () => {
       syncTarget = Number(input("sync").value);
-      out("sync").textContent = syncTarget.toFixed(2);
+      put("sync", syncTarget.toFixed(2));
     });
     input("distance").addEventListener("input", () => {
       distance = Number(input("distance").value);
-      out("distance").textContent = `${distance} cm`;
+      put("distance", `${distance} cm`);
     });
     input("flashlight").addEventListener("click", () => {
       flashlight = !flashlight;
@@ -564,7 +601,9 @@ import LocalizedText from "./LocalizedText.astro";
   }
 
   .kd-control-head output,
-  .kd-readout output,
+  .kd-amount output,
+  .kd-effects output,
+  .kd-r output,
   .kd-formula b {
     font-family: var(--font-heading);
     font-weight: 700;
@@ -596,7 +635,7 @@ import LocalizedText from "./LocalizedText.astro";
 
   .kd-button:hover { border-color: oklch(var(--a)); }
 
-  .kd-button[data-in="flashlight"][aria-pressed="true"] {
+  .kd-torch[aria-pressed="true"] {
     border-color: #fff8d6;
     background: #fff8d6;
     color: #07090d;
@@ -612,27 +651,126 @@ import LocalizedText from "./LocalizedText.astro";
   .kd-pause[aria-pressed="false"] .kd-icon-play,
   .kd-pause[aria-pressed="true"] .kd-icon-pause { display: none; }
 
-  .kd-readout {
+  /* ── The flow: two sensors side by side, joined into the disturbance, which leads down to what it changes. ── */
+
+  .kd-flow {
+    padding: 1rem;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: rgb(242 220 122 / 0.03);
+  }
+
+  .kd-sources {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--ink-line);
+    gap: 1rem;
   }
 
-  .kd-readout dt {
-    font-size: 0.75rem;
-    opacity: 0.65;
+  .kd-source {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
   }
 
-  .kd-readout dd {
+  .kd-torch { justify-self: start; }
+
+  .kd-amount {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    margin-top: 0.15rem;
   }
 
-  .kd-readout .is-main output { font-size: 1.25rem; }
+  .kd-amount output { font-size: 0.8125rem; }
+
+  .kd-source .kd-hint,
+  .kd-total .kd-hint { margin-top: 0; }
+
+  /* An arrow down the middle; the merge also has a bracket from the middle of each sensor's column into it. */
+  .kd-join {
+    --line: rgb(242 220 122 / 0.5);
+    position: relative;
+    display: block;
+    height: 1.5rem;
+    margin-block: 0.4rem;
+    background: linear-gradient(var(--line), var(--line)) center top / 1.5px calc(100% - 5px) no-repeat;
+  }
+
+  .kd-join::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    border: 5px solid transparent;
+    border-bottom: 0;
+    border-top: 6px solid var(--line);
+  }
+
+  .kd-join.is-merge {
+    height: 2rem;
+    background-position: center 0.75rem;
+    background-size: 1.5px calc(100% - 0.75rem - 5px);
+  }
+
+  .kd-join.is-merge::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 25%;
+    right: 25%;
+    height: 0.75rem;
+    border: 1.5px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 0.5rem 0.5rem;
+  }
+
+  .kd-amount-label {
+    font-size: 0.72rem;
+    opacity: 0.65;
+  }
+
+  .kd-total {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .kd-meter.is-big { height: 0.55rem; flex: none; }
+
+  .kd-effects {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .kd-effects > div {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.375rem;
+    text-align: center;
+  }
+
+  .kd-effects dt {
+    font-size: 0.72rem;
+    opacity: 0.65;
+  }
+
+  .kd-effects dd { margin-top: 0.15rem; }
+
+  /* ── Sync r, under the circle it summarises. ── */
+
+  .kd-r {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+
+  .kd-r-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .kd-r output { font-size: 1.25rem; }
 
   .kd-meter {
     flex: 1;
@@ -662,10 +800,17 @@ import LocalizedText from "./LocalizedText.astro";
 
   .kd-formula sub { font-size: 0.7em; }
 
-  .kd-panel > .kd-hint { margin-top: -0.6rem; }
 
   @media (max-width: 720px) {
     .kd-body { grid-template-columns: minmax(0, 1fr); }
     .kd-circle { width: min(100%, 15rem); margin-inline: auto; }
+    .kd-effects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kd-flow { padding: 0.75rem; }
+    .kd-sources { gap: 0.75rem; }
+    /* the two sensors stay side by side, so each one's value goes under its name */
+    .kd-source .kd-control-head {
+      flex-direction: column;
+      gap: 0.1rem;
+    }
   }
 </style>
