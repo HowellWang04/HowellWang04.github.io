@@ -1,0 +1,520 @@
+---
+// The Vanishing Fireflies swarm, live: the same update the ESP32 runs, ported from FireflySwarm.cpp, Firefly.cpp and
+// fireflies_main.ino (github.com/HowellWang04/Vanishing-Fireflies). One interactive swarm of 8 fireflies on a 60-LED
+// strip. The coupling slider is the sync value Unity sends; the distance slider and the flashlight stand in for the
+// radar and the light sensor, whose readings the firmware turns into one smoothed disturbance.
+// The strip shows the LEDs as the installation lights them. The circle shows each firefly's phase, the lit part of the
+// cycle as an arc, and the mean of all phases as an arrow whose length is the order parameter r (1 when all flash
+// together).
+import LocalizedText from "./LocalizedText.astro";
+---
+
+<div class="kd" data-kuramoto>
+  <div class="kd-strip">
+    <canvas data-strip aria-label="60-LED strip with 8 simulated fireflies"></canvas>
+  </div>
+
+  <div class="kd-body">
+    <figure class="kd-circle">
+      <canvas data-circle aria-label="Phase of each firefly"></canvas>
+      <figcaption><LocalizedText en="Each dot is a firefly's phase. The arc is the lit part of the cycle; the arrow is the mean phase." zh="每个点是一只萤火虫的相位。弧线是亮灯的那段周期，箭头是所有相位的平均。" /></figcaption>
+    </figure>
+
+    <div class="kd-panel">
+      <label class="kd-control">
+        <span class="kd-control-head">
+          <LocalizedText en="Coupling K (the sync value from Unity)" zh="耦合 K（Unity 发来的同步值）" />
+          <output data-out="sync">0.50</output>
+        </span>
+        <input type="range" min="0" max="0.5" step="0.01" value="0.5" data-in="sync" />
+      </label>
+
+      <label class="kd-control">
+        <span class="kd-control-head">
+          <LocalizedText en="Visitor distance (radar)" zh="参与者距离（雷达）" />
+          <output data-out="distance">300 cm</output>
+        </span>
+        <input type="range" min="60" max="300" step="5" value="300" data-in="distance" />
+        <span class="kd-hint"><LocalizedText en="Full effect within 120 cm, none beyond 220 cm" zh="120 cm 以内效果最强，220 cm 以外没有效果" /></span>
+      </label>
+
+      <div class="kd-buttons">
+        <button type="button" class="kd-button" aria-pressed="false" data-in="flashlight"><LocalizedText en="Flashlight (light sensor)" zh="手电筒（光照传感器）" /></button>
+        <button type="button" class="kd-button" data-in="scatter"><LocalizedText en="Scatter phases" zh="打乱相位" /></button>
+        <button type="button" class="kd-button kd-pause" aria-pressed="false" aria-label="Pause" data-in="pause">
+          <svg class="kd-icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="0.6" /><rect x="7.2" y="1.5" width="2.8" height="9" rx="0.6" /></svg>
+          <svg class="kd-icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" /></svg>
+        </button>
+      </div>
+
+      <dl class="kd-readout">
+        <div class="is-main"><dt><LocalizedText en="Sync r" zh="同步度 r" /></dt><dd><output data-out="r">0.00</output><span class="kd-meter"><span data-out-bar="r"></span></span></dd></div>
+        <div><dt><LocalizedText en="Disturbance" zh="扰动" /></dt><dd><output data-out="disturbance">0.00</output><span class="kd-meter"><span data-out-bar="disturbance"></span></span></dd></div>
+        <div><dt><LocalizedText en="Visible fireflies" zh="可见萤火虫" /></dt><dd><output data-out="active">8 / 8</output></dd></div>
+        <div><dt><LocalizedText en="Brightness" zh="亮度" /></dt><dd><output data-out="brightness">100%</output></dd></div>
+      </dl>
+
+      <p class="kd-formula" aria-label="Kuramoto phase update">
+        dθ<sub>i</sub>/dt = ω + <b data-out="D">0.00</b> δ<sub>i</sub> + (<b data-out="K">0.50</b> / N) Σ<sub>j</sub> sin 2π(θ<sub>j</sub> − θ<sub>i</sub>)
+      </p>
+      <p class="kd-hint"><LocalizedText en="K falls as disturbance rises; D, the phase drift, rises as disturbance rises or sync is turned down." zh="扰动越大，K 越小；扰动变大或同步调低时，相位漂移 D 变大。" /></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── The firmware's constants ──
+  const LEDS = 60; // one interactive strip
+  const COUNT = 8; // fireflies on it
+  const ON_MS = 700;
+  const OFF_MS = 1400;
+  const CYCLE = (ON_MS + OFF_MS) / 1000;
+  const ON_FRACTION = ON_MS / (ON_MS + OFF_MS);
+  const BASE_SPEED = 1.5; // LEDs per second
+  const DIR_CHANGE = [3500, 7000]; // ms
+  const SYNC_ON = 0.5;
+  const SYNC_RATE = 1.0;
+  const RADAR_NEAR = 120;
+  const RADAR_FAR = 220;
+  const RISE_RATE = 1.2;
+  const RECOVERY_RATE = 1.2;
+  const EXPONENT = 0.7;
+  const MAX_REMOVED = 4;
+  const MAX_SPEED_INCREASE = 4.5;
+  const MAX_BRIGHTNESS_REDUCTION = 0.9;
+  const MAX_COUPLING_REDUCTION = 0.9;
+  const MAX_DISRUPTION = 0.7;
+
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const randomBetween = ([min, max]: number[]) => min + Math.random() * (max - min);
+
+  type Fly = { pos: number; dir: number; nextTurn: number; phase: number; drift: number };
+
+  // Firefly.cpp: lit for the first part of the cycle, rising and falling on a parabola.
+  const flyBrightness = (phase: number) => {
+    if (phase >= ON_FRACTION) return 0;
+    const x = phase / ON_FRACTION - 0.5;
+    return Math.max(0, 1 - 4 * x * x);
+  };
+
+  // FastLED's CHSV(72, 190, v): a warm yellow-green.
+  const LED_RGB = "226, 233, 120";
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    const strip = root.querySelector<HTMLCanvasElement>("[data-strip]")!;
+    const circle = root.querySelector<HTMLCanvasElement>("[data-circle]")!;
+    const input = (name: string) => root.querySelector<HTMLInputElement & HTMLButtonElement>(`[data-in="${name}"]`)!;
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const bar = (name: string) => root.querySelector<HTMLElement>(`[data-out-bar="${name}"]`)!;
+
+    let syncTarget = Number(input("sync").value);
+    let syncCurrent = 0;
+    let distance = Number(input("distance").value);
+    let flashlight = false;
+    let disturbance = 0;
+    let clock = 0; // ms, as millis()
+    let flies: Fly[] = [];
+
+    // FireflySwarm.cpp swarmInit: random place, direction and phase; drift spread evenly from -1 to 1.
+    const scatter = () => {
+      flies = Array.from({ length: COUNT }, (_, i) => ({
+        pos: Math.random() * LEDS,
+        dir: Math.random() < 0.5 ? 1 : -1,
+        nextTurn: clock + randomBetween(DIR_CHANGE),
+        phase: Math.random(),
+        drift: -1 + (2 * i) / (COUNT - 1),
+      }));
+    };
+    scatter();
+    // the readouts of the last step, drawn each frame
+    let state = { effect: 0, K: 0, D: 0, active: COUNT, brightness: 1 };
+
+    function step(dt: number) {
+      clock += dt * 1000;
+      // updateSwarmSync
+      syncCurrent += (syncTarget - syncCurrent) * clamp01(dt * SYNC_RATE);
+      // updateDisturbances: the stronger sensor plus half the weaker one, eased toward at a fixed rate
+      const radar = distance >= RADAR_FAR ? 0 : distance <= RADAR_NEAR ? 1 : 1 - (distance - RADAR_NEAR) / (RADAR_FAR - RADAR_NEAR);
+      const light = flashlight ? 1 : 0;
+      const target = clamp01(Math.max(radar, light) + Math.min(radar, light) * 0.5);
+      const rate = target > disturbance ? RISE_RATE : RECOVERY_RATE;
+      disturbance = clamp01(disturbance + (target - disturbance) * clamp01(rate * dt));
+      // loop(): the effect changes speed, coupling and phase disruption
+      const effect = Math.pow(disturbance, EXPONENT);
+      const speed = BASE_SPEED + effect * MAX_SPEED_INCREASE;
+      const K = syncCurrent * (1 - effect * MAX_COUPLING_REDUCTION);
+      const syncOff = clamp01(1 - syncCurrent / SYNC_ON);
+      const D = Math.max(effect, syncOff) * MAX_DISRUPTION;
+
+      // swarmUpdate: move, advance the phase, drift, then pull every phase toward the others
+      for (const fly of flies) {
+        fly.pos += fly.dir * speed * dt;
+        if (fly.pos >= LEDS - 1) { fly.pos = LEDS - 1; fly.dir = -1; fly.nextTurn = clock + randomBetween(DIR_CHANGE); }
+        else if (fly.pos <= 0) { fly.pos = 0; fly.dir = 1; fly.nextTurn = clock + randomBetween(DIR_CHANGE); }
+        if (clock >= fly.nextTurn) { fly.dir = -fly.dir; fly.nextTurn = clock + randomBetween(DIR_CHANGE); }
+        fly.phase += dt / CYCLE;
+        fly.phase += D * fly.drift * dt;
+        fly.phase -= Math.floor(fly.phase);
+      }
+      for (const fly of flies) {
+        let pull = 0;
+        for (const other of flies) if (other !== fly) pull += Math.sin((other.phase - fly.phase) * 2 * Math.PI);
+        fly.phase += (K * dt * pull) / COUNT;
+        fly.phase -= Math.floor(fly.phase);
+      }
+
+      // renderAllSwarms: fewer and dimmer fireflies as the effect rises
+      const active = Math.max(1, Math.trunc(COUNT - effect * MAX_REMOVED));
+      state = { effect, K, D, active, brightness: 1 - effect * MAX_BRIGHTNESS_REDUCTION };
+    }
+
+    // ── Drawing ──
+    const fit = (canvas: HTMLCanvasElement) => {
+      const ratio = window.devicePixelRatio || 1;
+      const { width, height } = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+      }
+      const context = canvas.getContext("2d")!;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { context, width, height };
+    };
+
+    function drawStrip() {
+      const { context, width, height } = fit(strip);
+      context.clearRect(0, 0, width, height);
+      const gap = width / LEDS;
+      const y = height / 2;
+      // each LED keeps the brightest firefly on it, as keepBrighterColor does
+      const levels = new Array(LEDS).fill(0);
+      flies.slice(0, state.active).forEach((fly) => {
+        const index = Math.round(fly.pos);
+        levels[index] = Math.max(levels[index], flyBrightness(fly.phase) * state.brightness);
+      });
+      levels.forEach((level, index) => {
+        const x = gap * (index + 0.5);
+        context.fillStyle = "rgba(242, 220, 122, 0.13)";
+        context.beginPath();
+        context.arc(x, y, Math.max(1.2, gap * 0.14), 0, Math.PI * 2);
+        context.fill();
+        if (level <= 0.02) return;
+        const radius = gap * 2.4;
+        const glow = context.createRadialGradient(x, y, 0, x, y, radius);
+        glow.addColorStop(0, `rgba(${LED_RGB}, ${0.85 * level})`);
+        glow.addColorStop(0.25, `rgba(${LED_RGB}, ${0.35 * level})`);
+        glow.addColorStop(1, `rgba(${LED_RGB}, 0)`);
+        context.fillStyle = glow;
+        context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        context.fillStyle = `rgba(255, 252, 220, ${level})`;
+        context.beginPath();
+        context.arc(x, y, gap * 0.22, 0, Math.PI * 2);
+        context.fill();
+      });
+    }
+
+    function drawCircle(r: number, mean: number) {
+      const { context, width, height } = fit(circle);
+      context.clearRect(0, 0, width, height);
+      const cx = width / 2;
+      const cy = height / 2;
+      const R = Math.min(width, height) / 2 - 14;
+      // phase 0 at the top, going clockwise
+      const at = (phase: number, radius = R) => [cx + radius * Math.sin(phase * 2 * Math.PI), cy - radius * Math.cos(phase * 2 * Math.PI)];
+      context.lineWidth = 1;
+      context.strokeStyle = "rgba(242, 220, 122, 0.25)";
+      context.beginPath();
+      context.arc(cx, cy, R, 0, Math.PI * 2);
+      context.stroke();
+      // the lit window, 0 to 1/3 of the cycle
+      context.lineWidth = 4;
+      context.strokeStyle = "rgba(242, 220, 122, 0.55)";
+      context.beginPath();
+      context.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + ON_FRACTION * Math.PI * 2);
+      context.stroke();
+      // the mean phase, as long as r
+      const [mx, my] = at(mean, R * r);
+      context.lineWidth = 2;
+      context.strokeStyle = "rgba(242, 220, 122, 0.9)";
+      context.beginPath();
+      context.moveTo(cx, cy);
+      context.lineTo(mx, my);
+      context.stroke();
+      context.fillStyle = "rgba(242, 220, 122, 0.9)";
+      context.beginPath();
+      context.arc(mx, my, 3, 0, Math.PI * 2);
+      context.fill();
+      // the fireflies: lit ones glow, hidden ones are rings
+      flies.forEach((fly, index) => {
+        const [x, y] = at(fly.phase);
+        const visible = index < state.active;
+        const level = visible ? flyBrightness(fly.phase) * state.brightness : 0;
+        if (level > 0.02) {
+          const glow = context.createRadialGradient(x, y, 0, x, y, 16);
+          glow.addColorStop(0, `rgba(${LED_RGB}, ${0.7 * level})`);
+          glow.addColorStop(1, `rgba(${LED_RGB}, 0)`);
+          context.fillStyle = glow;
+          context.fillRect(x - 16, y - 16, 32, 32);
+        }
+        context.beginPath();
+        context.arc(x, y, 5, 0, Math.PI * 2);
+        if (visible) {
+          context.fillStyle = `rgba(255, 248, 200, ${0.35 + 0.65 * level})`;
+          context.fill();
+        } else {
+          context.lineWidth = 1.2;
+          context.strokeStyle = "rgba(242, 220, 122, 0.35)";
+          context.stroke();
+        }
+      });
+    }
+
+    function draw() {
+      // the order parameter over the visible fireflies
+      let sx = 0;
+      let sy = 0;
+      const visible = flies.slice(0, state.active);
+      visible.forEach((fly) => { sx += Math.cos(fly.phase * 2 * Math.PI); sy += Math.sin(fly.phase * 2 * Math.PI); });
+      const r = Math.hypot(sx, sy) / visible.length;
+      const mean = (Math.atan2(sy, sx) / (2 * Math.PI) + 1) % 1;
+      drawStrip();
+      drawCircle(r, mean);
+      out("r").textContent = r.toFixed(2);
+      bar("r").style.width = `${r * 100}%`;
+      out("disturbance").textContent = disturbance.toFixed(2);
+      bar("disturbance").style.width = `${disturbance * 100}%`;
+      out("active").textContent = `${state.active} / ${COUNT}`;
+      out("brightness").textContent = `${Math.round(state.brightness * 100)}%`;
+      out("K").textContent = state.K.toFixed(2);
+      out("D").textContent = state.D.toFixed(2);
+    }
+
+    // ── Controls ──
+    input("sync").addEventListener("input", () => {
+      syncTarget = Number(input("sync").value);
+      out("sync").textContent = syncTarget.toFixed(2);
+    });
+    input("distance").addEventListener("input", () => {
+      distance = Number(input("distance").value);
+      out("distance").textContent = `${distance} cm`;
+    });
+    input("flashlight").addEventListener("click", () => {
+      flashlight = !flashlight;
+      input("flashlight").setAttribute("aria-pressed", String(flashlight));
+    });
+    input("scatter").addEventListener("click", () => { scatter(); draw(); });
+
+    // ── Running: only while on screen, and paused from the start for readers who ask for less motion ──
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let onScreen = false;
+    let frame = 0;
+    let last = 0;
+    const pauseButton = input("pause");
+    const showPaused = () => {
+      pauseButton.setAttribute("aria-pressed", String(paused));
+      pauseButton.setAttribute("aria-label", paused ? "Play" : "Pause");
+    };
+    showPaused();
+
+    const tick = (now: number) => {
+      if (!root.isConnected) return;
+      // a long gap (a hidden tab) counts as one short step, as the firmware's loop never sees one
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      step(dt);
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    const run = () => {
+      cancelAnimationFrame(frame);
+      if (onScreen && !paused) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    pauseButton.addEventListener("click", () => { paused = !paused; showPaused(); run(); });
+
+    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); }, { rootMargin: "100px 0px" }).observe(root);
+    new ResizeObserver(() => draw()).observe(root);
+    draw();
+  }
+
+  // Pages swap in place (view transitions), so the demo is set up on every astro:page-load.
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-kuramoto]").forEach(setup);
+  });
+</script>
+
+<style>
+  .kd {
+    margin-top: 1.25rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: #030407;
+    color: #ece6d4;
+    overflow: hidden;
+  }
+
+  .kd-strip {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--ink-line);
+  }
+
+  .kd-strip canvas {
+    display: block;
+    width: 100%;
+    height: 3.25rem;
+  }
+
+  .kd-body {
+    display: grid;
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    gap: 1.75rem;
+    padding: 1.25rem;
+  }
+
+  .kd-circle canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  .kd-circle figcaption,
+  .kd-hint {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    opacity: 0.65;
+  }
+
+  .kd-circle figcaption { text-align: center; }
+
+  .kd-panel {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+  }
+
+  .kd-control {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .kd-control-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .kd-control-head output,
+  .kd-readout output,
+  .kd-formula b {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--vf-glow, #f2dc7a);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kd-control input { accent-color: oklch(var(--a)); width: 100%; }
+
+  .kd-control .kd-hint { margin-top: 0; }
+
+  .kd-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .kd-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+  }
+
+  .kd-button:hover { border-color: oklch(var(--a)); }
+
+  .kd-button[data-in="flashlight"][aria-pressed="true"] {
+    border-color: #fff8d6;
+    background: #fff8d6;
+    color: #07090d;
+    box-shadow: 0 0 1.25rem rgb(255 248 214 / 0.5);
+  }
+
+  .kd-pause svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    fill: currentColor;
+  }
+
+  .kd-pause[aria-pressed="false"] .kd-icon-play,
+  .kd-pause[aria-pressed="true"] .kd-icon-pause { display: none; }
+
+  .kd-readout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ink-line);
+  }
+
+  .kd-readout dt {
+    font-size: 0.75rem;
+    opacity: 0.65;
+  }
+
+  .kd-readout dd {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.15rem;
+  }
+
+  .kd-readout .is-main output { font-size: 1.25rem; }
+
+  .kd-meter {
+    flex: 1;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: rgb(242 220 122 / 0.14);
+    overflow: hidden;
+  }
+
+  .kd-meter span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--vf-glow, #f2dc7a);
+  }
+
+  .kd-formula {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.375rem;
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .kd-formula sub { font-size: 0.7em; }
+
+  .kd-panel > .kd-hint { margin-top: -0.6rem; }
+
+  @media (max-width: 720px) {
+    .kd-body { grid-template-columns: minmax(0, 1fr); }
+    .kd-circle { width: min(100%, 15rem); margin-inline: auto; }
+  }
+</style>
