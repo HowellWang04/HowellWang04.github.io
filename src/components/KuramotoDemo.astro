@@ -48,31 +48,30 @@ import LocalizedText from "./LocalizedText.astro";
     <div class="kd-panel">
       <label class="kd-control">
         <span class="kd-control-head">
-          <LocalizedText en="Sync from Unity" zh="Unity 发来的同步值" />
+          <LocalizedText en="Unity sync (UDP)" zh="Unity 同步（UDP）" />
           <output data-out="sync">0.50</output>
         </span>
         <input type="range" min="0" max="0.5" step="0.01" value="0.5" data-in="sync" />
-        <span class="kd-hint"><LocalizedText en="Sent to the ESP32 over Wi-Fi (UDP): Start Sync sends 0.5, Stop Sync sends 0" zh="经 Wi-Fi 以 UDP 发给 ESP32：开始同步发 0.5，停止同步发 0" /></span>
       </label>
 
+      <!-- The layout carries the logic, so the panel needs few words. Each sensor's reading is the bar along the bottom
+           of its card; the bracket under the two bars joins them into the disturbance; the arrow leads on to what the
+           disturbance changes. The radar's track is lit where the radar reads full and fades out by 220 cm. -->
       <div class="kd-flow">
         <div class="kd-sources">
-          <div class="kd-source">
-            <label class="kd-control">
-              <span class="kd-control-head">
-                <LocalizedText en="Radar: visitor distance" zh="雷达：参与者距离" />
-                <output data-out="distance">300 cm</output>
-              </span>
-              <input type="range" min="60" max="300" step="5" value="300" data-in="distance" />
-            </label>
-            <span class="kd-amount"><span class="kd-amount-label"><LocalizedText en="Reading" zh="读数" /></span><span class="kd-meter"><span data-out-bar="radar"></span></span><output data-out="radar">0.00</output></span>
-            <span class="kd-hint"><LocalizedText en="Full within 120 cm, none beyond 220 cm" zh="120 cm 以内为 1，220 cm 以外为 0" /></span>
-          </div>
+          <label class="kd-source">
+            <span class="kd-control-head">
+              <LocalizedText en="Radar: visitor distance" zh="雷达：参与者距离" />
+              <output data-out="distance">300 cm</output>
+            </span>
+            <input type="range" class="is-zoned" min="60" max="300" step="5" value="300" data-in="distance" />
+            <span class="kd-ticks" aria-hidden="true"><span style="--at: 0.25">120</span><span style="--at: 0.6667">220</span></span>
+            <span class="kd-reading"><span data-out-bar="radar"></span></span>
+          </label>
           <div class="kd-source">
             <span class="kd-control-head"><LocalizedText en="Light sensor: visitor's light" zh="光照传感器：参与者带来的光" /></span>
             <button type="button" class="kd-button kd-torch" aria-pressed="false" data-in="flashlight"><LocalizedText en="Flashlight" zh="手电筒" /></button>
-            <span class="kd-amount"><span class="kd-amount-label"><LocalizedText en="Reading" zh="读数" /></span><span class="kd-meter"><span data-out-bar="light"></span></span><output data-out="light">0.00</output></span>
-            <span class="kd-hint"><LocalizedText en="A bright light reads 1" zh="强光照射时为 1" /></span>
+            <span class="kd-reading"><span data-out-bar="light"></span></span>
           </div>
         </div>
 
@@ -84,15 +83,14 @@ import LocalizedText from "./LocalizedText.astro";
             <output data-out="disturbance">0.00</output>
           </span>
           <span class="kd-meter is-big"><span data-out-bar="disturbance"></span></span>
-          <span class="kd-hint"><LocalizedText en="The stronger sensor plus half the weaker, eased in and out over about a second" zh="取较强的传感器，加上较弱的一半，在一秒左右里渐变过去" /></span>
         </div>
 
         <span class="kd-join" aria-hidden="true"></span>
 
         <dl class="kd-effects">
           <div><dt><LocalizedText en="Coupling K" zh="耦合 K" /></dt><dd><output data-out="K">0.50</output></dd></div>
-          <div><dt><LocalizedText en="Phase drift D" zh="相位漂移 D" /></dt><dd><output data-out="D">0.00</output></dd></div>
-          <div><dt><LocalizedText en="Visible" zh="可见数量" /></dt><dd><output data-out="active">8 / 8</output></dd></div>
+          <div><dt><LocalizedText en="Drift D" zh="漂移 D" /></dt><dd><output data-out="D">0.00</output></dd></div>
+          <div><dt><LocalizedText en="Fireflies" zh="萤火虫" /></dt><dd class="kd-dots">{Array.from({ length: 8 }, () => <span class="is-on" data-dot></span>)}</dd></div>
           <div><dt><LocalizedText en="Brightness" zh="亮度" /></dt><dd><output data-out="brightness">100%</output></dd></div>
         </dl>
       </div>
@@ -168,6 +166,7 @@ import LocalizedText from "./LocalizedText.astro";
     const input = (name: string) => root.querySelector<HTMLInputElement & HTMLButtonElement>(`[data-in="${name}"]`)!;
     const put = (name: string, text: string) => root.querySelectorAll<HTMLElement>(`[data-out="${name}"]`).forEach((element) => (element.textContent = text));
     const bar = (name: string) => root.querySelector<HTMLElement>(`[data-out-bar="${name}"]`)!;
+    const dots = [...root.querySelectorAll<HTMLElement>("[data-dot]")];
 
     let syncTarget = Number(input("sync").value);
     let syncCurrent = 0;
@@ -388,13 +387,11 @@ import LocalizedText from "./LocalizedText.astro";
       drawCircle(r, mean);
       put("r", r.toFixed(2));
       bar("r").style.width = `${r * 100}%`;
-      put("radar", state.radar.toFixed(2));
       bar("radar").style.width = `${state.radar * 100}%`;
-      put("light", state.light.toFixed(2));
       bar("light").style.width = `${state.light * 100}%`;
       put("disturbance", disturbance.toFixed(2));
       bar("disturbance").style.width = `${disturbance * 100}%`;
-      put("active", `${state.active} / ${COUNT}`);
+      dots.forEach((dot, index) => dot.classList.toggle("is-on", index < state.active));
       put("brightness", `${Math.round(state.brightness * 100)}%`);
       put("K", state.K.toFixed(2));
       put("D", state.D.toFixed(2));
@@ -509,8 +506,7 @@ import LocalizedText from "./LocalizedText.astro";
     aspect-ratio: 1;
   }
 
-  .kd-timeline figcaption,
-  .kd-hint {
+  .kd-timeline figcaption {
     display: block;
     margin-top: 0.5rem;
     font-size: 0.8125rem;
@@ -605,7 +601,6 @@ import LocalizedText from "./LocalizedText.astro";
   }
 
   .kd-control-head output,
-  .kd-amount output,
   .kd-effects output,
   .kd-r output,
   .kd-formula b {
@@ -615,9 +610,42 @@ import LocalizedText from "./LocalizedText.astro";
     font-variant-numeric: tabular-nums;
   }
 
-  .kd-control input { accent-color: oklch(var(--a)); width: 100%; }
+  /* The sliders: a thin track and a round gold thumb. */
+  input[type="range"] {
+    --track: rgb(242 220 122 / 0.22);
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 1rem;
+    background: transparent;
+    cursor: pointer;
+  }
 
-  .kd-control .kd-hint { margin-top: 0; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--track); }
+  input[type="range"]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--track); }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 999px;
+    background: var(--vf-glow, #f2dc7a);
+    box-shadow: 0 0 0 3px #030407;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--vf-glow, #f2dc7a);
+  }
+
+  /* The radar's track, 60 to 300 cm: full up to 120 cm, fading out by 220 cm. */
+  input.is-zoned {
+    --track: linear-gradient(to right, rgb(242 220 122 / 0.85) 0 25%, rgb(242 220 122 / 0.12) 66.67%, rgb(242 220 122 / 0.12));
+  }
 
   .kd-buttons {
     display: flex;
@@ -655,7 +683,7 @@ import LocalizedText from "./LocalizedText.astro";
   .kd-pause[aria-pressed="false"] .kd-icon-play,
   .kd-pause[aria-pressed="true"] .kd-icon-pause { display: none; }
 
-  /* ── The flow: two sensors side by side, joined into the disturbance, which leads down to what it changes. ── */
+  /* ── The flow: two sensor cards, joined into the disturbance, which leads down to what it changes. ── */
 
   .kd-flow {
     padding: 1rem;
@@ -671,25 +699,51 @@ import LocalizedText from "./LocalizedText.astro";
   }
 
   .kd-source {
-    display: grid;
-    align-content: start;
-    gap: 0.45rem;
-  }
-
-  .kd-torch { justify-self: start; }
-
-  .kd-amount {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.6rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.75rem 1rem;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.375rem;
+    overflow: hidden;
   }
 
-  .kd-amount output { font-size: 0.8125rem; }
+  .kd-torch { align-self: flex-start; }
 
-  .kd-source .kd-hint,
-  .kd-total .kd-hint { margin-top: 0; }
+  /* the reading, as the card's bottom edge lighting up */
+  .kd-reading {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: rgb(242 220 122 / 0.12);
+  }
 
-  /* An arrow down the middle; the merge also has a bracket from the middle of each sensor's column into it. */
+  .kd-reading span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--vf-glow, #f2dc7a);
+    box-shadow: 0 0 0.6rem rgb(242 220 122 / 0.8);
+  }
+
+  /* 120 and 220 under the radar's track, where the thumb's centre would be */
+  .kd-ticks {
+    position: relative;
+    height: 0.9rem;
+    margin-top: -0.35rem;
+    font-size: 0.66rem;
+    opacity: 0.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kd-ticks span {
+    position: absolute;
+    left: calc(7px + (100% - 14px) * var(--at));
+    translate: -50% 0;
+  }
+
+  /* An arrow down the middle; the merge also has a bracket from under each sensor card into it. */
   .kd-join {
     --line: rgb(242 220 122 / 0.5);
     position: relative;
@@ -712,6 +766,7 @@ import LocalizedText from "./LocalizedText.astro";
 
   .kd-join.is-merge {
     height: 2rem;
+    margin-top: 0;
     background-position: center 0.75rem;
     background-size: 1.5px calc(100% - 0.75rem - 5px);
   }
@@ -728,11 +783,6 @@ import LocalizedText from "./LocalizedText.astro";
     border-radius: 0 0 0.5rem 0.5rem;
   }
 
-  .kd-amount-label {
-    font-size: 0.72rem;
-    opacity: 0.65;
-  }
-
   .kd-total {
     display: grid;
     gap: 0.45rem;
@@ -747,6 +797,9 @@ import LocalizedText from "./LocalizedText.astro";
   }
 
   .kd-effects > div {
+    display: grid;
+    align-content: space-between;
+    gap: 0.25rem;
     padding: 0.5rem 0.6rem;
     border: 1px solid var(--ink-line);
     border-radius: 0.375rem;
@@ -758,7 +811,27 @@ import LocalizedText from "./LocalizedText.astro";
     opacity: 0.65;
   }
 
-  .kd-effects dd { margin-top: 0.15rem; }
+  /* the eight fireflies, lit while visible */
+  .kd-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.2rem;
+    padding-block: 0.3rem;
+  }
+
+  .kd-dots span {
+    width: 0.45rem;
+    height: 0.45rem;
+    border: 1px solid rgb(242 220 122 / 0.45);
+    border-radius: 999px;
+    transition: background 200ms ease, box-shadow 200ms ease;
+  }
+
+  .kd-dots span.is-on {
+    border-color: transparent;
+    background: #fff8c8;
+    box-shadow: 0 0 0.35rem rgb(226 233 120 / 0.7);
+  }
 
   /* ── Sync r, under the circle it summarises. ── */
 
@@ -816,5 +889,6 @@ import LocalizedText from "./LocalizedText.astro";
       flex-direction: column;
       gap: 0.1rem;
     }
+    .kd-source { padding-inline: 0.6rem; }
   }
 </style>
