@@ -226,8 +226,12 @@ const chapters: Chapter[] = [
   },
 ];
 
-// The parts of the page the top bar jumps to: the installation photos, then one per chapter.
+// The project video on YouTube, as its embed address. Its chapters are set in the YouTube description.
+const projectVideo = "https://www.youtube-nocookie.com/embed/HEk0hj9KDo0";
+
+// The parts of the page the top bar jumps to: the video, the installation photos, then one per chapter.
 const sections = [
+  { id: "video", ...t("Video", "视频") },
   { id: "installation", ...t("Installation", "装置现场") },
   ...chapters.map((chapter, index) => ({ id: `part-${index + 1}`, ...chapter.title })),
 ];
@@ -264,6 +268,19 @@ const links = [
     </header>
 
     <div class="vf-column">
+      <section id="video" class="vf-video" data-reveal>
+        <h2 class="vf-section-title"><LocalizedText en="Video" zh="视频" /></h2>
+        <div class="vf-video-frame">
+          <vf-video data-src={projectVideo}>
+            <button type="button" class="vf-poster">
+              <img src={asset("video-poster")} alt="" loading="lazy" />
+              <span class="vf-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
+              <span class="vf-poster-label"><LocalizedText en="Play the project video" zh="播放项目视频" /></span>
+            </button>
+          </vf-video>
+        </div>
+      </section>
+
       <section id="installation" class="vf-installation" data-reveal>
         <h2 class="vf-section-title"><LocalizedText en="Installation" zh="装置现场" /></h2>
         <div class="vf-figures">
@@ -462,6 +479,26 @@ const links = [
   </main>
 </BaseLayout>
 
+<script>
+  // The YouTube player loads only when the poster is clicked, so the page doesn't load it up front.
+  class FirefliesVideo extends HTMLElement {
+    connectedCallback() {
+      const src = this.dataset.src;
+      const poster = this.querySelector("button");
+      if (!src || !poster) return;
+      poster.addEventListener("click", () => {
+        const player = document.createElement("iframe");
+        player.src = `${src}?autoplay=1`;
+        player.title = "Vanishing Fireflies project video";
+        player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        player.allowFullscreen = true;
+        poster.replaceWith(player);
+      }, { once: true });
+    }
+  }
+  if (!customElements.get("vf-video")) customElements.define("vf-video", FirefliesVideo);
+</script>
+
 <style>
   /* The whole canvas (header, page and footer) is the dark room. The layout pins it to the dark theme; these swap
      that theme's clay for the gold of the LEDs, and draw the lines and cards in the same gold, faintly. */
@@ -632,6 +669,75 @@ const links = [
   /* A black-on-white code screenshot, turned light on dark with its colours kept. */
   .vf-frame > img.is-inverted { filter: invert(1) hue-rotate(180deg) brightness(0.9); }
 
+  /* ── Video: a poster in the same gold line, swapped for the YouTube player on click. ── */
+
+  .vf-video { padding-top: 2.5rem; }
+
+  .vf-video-frame { margin-top: 1.5rem; }
+
+  .vf-video-frame :global(vf-video) {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.375rem;
+    background: #000;
+  }
+
+  .vf-video-frame :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .vf-poster {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .vf-poster > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter 200ms ease;
+  }
+
+  .vf-poster:hover > img { filter: brightness(1.25); }
+
+  .vf-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 1.5px solid oklch(var(--a));
+    border-radius: 999px;
+    background: rgb(7 9 13 / 0.6);
+    box-shadow: 0 0 1.5rem color-mix(in oklab, oklch(var(--a)) 45%, transparent);
+  }
+
+  .vf-play svg {
+    width: 2rem;
+    fill: oklch(var(--a));
+    translate: 2px 0;
+  }
+
+  .vf-poster-label {
+    position: absolute;
+    bottom: 1.25rem;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: #f3ead0;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+  }
+
   /* ── Installation: the two photos from the cover of the PDF. ── */
 
   .vf-installation {
@@ -639,6 +745,7 @@ const links = [
   }
 
   /* A jump to a part stops below the top bar. */
+  .vf-video,
   .vf-installation,
   .vf-chapter { scroll-margin-top: 4.5rem; }
 
