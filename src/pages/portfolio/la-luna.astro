@@ -1,0 +1,499 @@
+---
+// La Luna: Star Sweeper, a board game made by three of us in a one week workshop. The page follows the project page
+// of my teammate Minghan Li (minghans-portfolio.webflow.io/project-04): the game, the game book shown page by page,
+// the cards, the game flow, and who did what. The game book pages and the board and card photos come from his page;
+// the game flow is drawn here from the rules in the game book.
+import ProjectPage from "../../layouts/ProjectPage.astro";
+import LocalizedText from "../../components/LocalizedText.astro";
+import { teamProjects } from "../../data/projects";
+import { projectDetails } from "../../data/projectDetails";
+
+const project = teamProjects.find((item) => item.projectId === "la-luna")!;
+const details = projectDetails["la-luna"];
+const asset = (name: string) => `/la-luna/${name}.webp`;
+type Text = { en: string; zh: string };
+const t = (en: string, zh: string): Text => ({ en, zh });
+const figure = (name: string, en: string, zh: string, wide = false) => ({ src: asset(name), caption: t(en, zh), wide });
+const minghanPage = "https://minghans-portfolio.webflow.io/project-04";
+
+const bookPages = [
+  t("Cover", "封面"),
+  t("1 · Overview & contents", "1 · 概述与目录"),
+  t("2 · Components", "2 · 配件"),
+  t("3 · Terminology on board", "3 · 棋盘术语"),
+  t("4 · Terminology during play", "4 · 游戏术语"),
+  t("5 · Game setup", "5 · 游戏准备"),
+  t("6 · Sequence of play", "6 · 回合流程"),
+  t("7 · Card reference", "7 · 卡牌说明"),
+  t("8 · About shuffle", "8 · 关于洗牌"),
+];
+
+// The game flow, in the game book's own order and wording.
+const setup = [
+  t("Place the board, and the red and blue meeples on their matching spawn cells.", "摆好棋盘，把红蓝两枚棋子放在同色的出生格上。"),
+  t("Put one star on each of the other cells, 23 in all.", "其余每格各放一颗星星，共 23 颗。"),
+  t("Each player takes three meteors into their meteor slots.", "每位玩家取三颗流星，放进自己的流星槽。"),
+  t("Shuffle the 28 cards into the draw pile.", "把 28 张牌洗匀，作为抽牌堆。"),
+  t("Pick the starting player at random, e.g. rock, paper, scissors.", "随机决定先手，比如石头剪刀布。"),
+];
+
+const turn: { name: Text; text: Text; more?: Text[]; end?: Text }[] = [
+  {
+    name: t("Draw cards", "抽牌"),
+    text: t("Draw three cards, or four on your very first turn.", "抽三张牌，自己的第一个回合抽四张。"),
+    more: [t("If the draw pile runs out, shuffle the discard pile into a new one.", "抽牌堆用完时，把弃牌堆洗匀成新的抽牌堆。")],
+  },
+  {
+    name: t("Play cards", "出牌"),
+    text: t("Play any number of cards from your hand, even none. Each one resolves as soon as it is played.", "从手牌中打出任意张，也可以一张不出。每张牌打出后立即结算。"),
+    more: [
+      t("Action cards let you walk to an adjacent cell or sweep an adjacent star. Special cards bend the rules.", "行动卡让你走到相邻格，或扫走相邻的一颗星星。特殊卡改写规则。"),
+      t("At any time in this step, you may also place up to two meteors, on an empty cell or on a star. A star under a meteor is removed and scores for no one.", "这一步中你还可以随时放下最多两颗流星，放在空格或星星上。被流星压住的星星会被移除，不计入任何人的分数。"),
+    ],
+    end: t("If you sweep the last star on the board, the game ends right away.", "如果你扫走了棋盘上最后一颗星星，游戏立即结束。"),
+  },
+  {
+    name: t("Discard", "弃牌"),
+    text: t("Discard any number of cards, so that you keep no more than four in hand.", "弃掉任意张牌，手牌最多保留四张。"),
+  },
+  {
+    name: t("Pass the turn", "交出回合"),
+    text: t("Hand the turn to the other player.", "把回合交给另一位玩家。"),
+  },
+];
+
+const chapters = [
+  {
+    kicker: t("01 / The game", "01 / 游戏"),
+    title: t("A Star-Sweeping Competition on the Moon", "月面上的扫星比赛"),
+    summary: t(
+      "The surface of the moon is filled with white stars. Two players begin at opposite sides of the board, moving across the moon and sweeping nearby stars. As the board empties, timing, blocking and positioning matter more and more.",
+      "月面上铺满了白色的星星。两名玩家从棋盘两端出发，在月面上行走，扫走身边的星星。随着棋盘上的星星越来越少，时机、阻挡与站位变得越来越重要。",
+    ),
+    notes: [
+      {
+        label: t("The board", "棋盘"),
+        text: t(
+          "A 5 × 5 moon of 25 cells. The green cells on one side connect to the purple cells on the other, so a meeple can walk off one edge and come back on the opposite one.",
+          "月面是 5 × 5 共 25 格。一侧的绿色格与对侧的紫色格相连，棋子从一边走出去，会从对面走回来。",
+        ),
+      },
+      {
+        label: t("A turn", "一个回合"),
+        text: t(
+          "Draw three cards, play any number of them, place up to two meteors, then discard down to four. A meteor dropped on a star destroys it without scoring.",
+          "抽三张牌，打出任意张，最多放下两颗流星，再把手牌弃到四张。流星落在星星上会把它砸掉，但不计分。",
+        ),
+      },
+      {
+        label: t("Winning", "胜负"),
+        text: t(
+          "The game ends the moment the last star is swept. Whoever swept more stars wins; on a tie, the player who swept the last star loses.",
+          "最后一颗星星被扫走时游戏立即结束。扫到星星多的玩家获胜；平局时，扫走最后一颗星星的玩家判负。",
+        ),
+      },
+    ],
+    figures: [
+      {
+        figures: [
+          figure(
+            "board",
+            "The board in play, with stars on the moon, meteors in the slots and the decks beside it. Photo by Minghan Li.",
+            "游戏进行中的棋盘，月面上是星星，两侧槽位里是流星，旁边是牌堆。照片：Minghan Li。",
+            true,
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("02 / Game book", "02 / 说明书"),
+    title: t("The Game Book", "游戏说明书"),
+    summary: t(
+      "We laid out the rulebook together in Figma. It walks a new player from the components and terms through setup and the turn, to every card and how to shuffle.",
+      "我们在 Figma 里一起排版了这本说明书。它带新玩家从配件和术语开始，经过游戏准备与回合流程，一直讲到每张卡牌和洗牌方法。",
+    ),
+    figures: [
+      {
+        figures: bookPages.map((caption, index) => ({ src: asset(`manual-${index + 1}`), caption })),
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Cards", "03 / 卡牌"),
+    title: t("The Deck", "卡牌"),
+    summary: t(
+      "28 cards in one deck. The 17 Action cards let you walk or sweep; the 11 Special cards bend the rules. I designed about a third of them.",
+      "一副牌共 28 张。17 张行动卡让你行走或扫星，11 张特殊卡则改写规则。其中约三分之一由我设计。",
+    ),
+    table: {
+      head: [t("Card", "卡牌"), t("Effect", "效果")],
+      rows: [
+        [t("Action", "Action"), t("Walk or sweep.", "行走或扫星。")],
+        [t("Eclipse", "Eclipse"), t("Your opponent cannot walk on their next turn.", "对手下一回合不能行走。")],
+        [t("Borrowed Light", "Borrowed Light"), t("Draw one card from your opponent's hand; they then draw one from the deck.", "从对手手牌中抽一张，对手随后从牌堆补抽一张。")],
+        [t("Gravity Swap", "Gravity Swap"), t("The two meeples swap cells.", "两枚棋子交换位置。")],
+        [t("Country Road", "Country Road"), t("Send your opponent's meeple back to its spawn cell.", "把对手的棋子送回出生格。")],
+        [t("Starline Teleport", "Starline Teleport"), t("Walk two to four cells in a straight line, passing through anything.", "沿直线走二到四格，可以穿过任何物体。")],
+        [t("Moon Hop", "Moon Hop"), t("Jump two cells over an object; land on a star and you take it.", "越过一个物体跳两格；落在星星上就收下这颗星。")],
+        [t("Tidal Clearing", "Tidal Clearing"), t("Clear every star and meteor in the rectangle between the two meeples, unscored.", "清除两枚棋子之间矩形内的所有星星和流星，不计分。")],
+        [t("Star Summon", "Star Summon"), t("Fill the eight cells around your meeple with stars.", "在你棋子周围的八格放满星星。")],
+        [t("Shadow Sweep", "Shadow Sweep"), t("Sweep a star next to your opponent's meeple.", "扫走对手棋子旁边的一颗星星。")],
+      ],
+    },
+    figures: [
+      {
+        figures: [
+          figure("cards", "The whole deck: every Special card, with the Action cards on the right. Card art and photo by Minghan Li.", "整副牌：所有特殊卡，右侧是行动卡。卡面绘制与照片：Minghan Li。", true),
+          {
+            src: "/la-luna-prototype.jpg",
+            caption: t(
+              "The printed paper prototype we playtested, with the guidebook, moon board, cards, pawns, and black and white stones.",
+              "我们用于试玩的纸质原型，包括说明书、月面棋盘、卡牌、棋子，以及黑白棋子。",
+            ),
+            wide: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("04 / Game flow", "04 / 游戏流程"),
+    title: t("Game Flow", "游戏流程"),
+    summary: t(
+      "The whole game, drawn from the rules: setup, the four step turn that repeats, and how it ends.",
+      "按规则画出的整局游戏：游戏准备、反复进行的四步回合，以及游戏如何结束。",
+    ),
+    slot: "game-flow",
+  },
+  {
+    kicker: t("05 / Playtesting", "05 / 试玩"),
+    title: t("Playtesting & the Shuffle Rule", "试玩与洗牌规则"),
+    body: [
+      t(
+        "Cards that trigger each other tend to be played together, so they land on the discard pile together. Cutting the deck left those stacks intact, and because players draw in turn, the same combinations kept showing up in the same hands.",
+        "能互相触发的卡牌往往会被一起打出，于是也一起落进弃牌堆。只切牌的话，这些牌叠不会被打散；又因为玩家轮流抽牌，同样的组合会反复出现在同一个人手里。",
+      ),
+      t(
+        "Minghan proposed washing the cards like mahjong tiles: spread them out and mix them by hand. It became the last page of the game book, About Shuffle.",
+        "Minghan 提出像洗麻将一样洗牌：把牌摊开，用手打乱。这条规则成了说明书的最后一页「关于洗牌」。",
+      ),
+    ],
+  },
+  {
+    kicker: t("06 / Team", "06 / 团队"),
+    title: t("Team & My Part", "团队与我的分工"),
+    notes: [
+      {
+        label: t("Zhe Li", "Zhe Li"),
+        text: t(
+          "Turned the game from a chess-like game into a card game, giving it both a spatial and a strategic contest, and wrote the full rule set.",
+          "把游戏从类棋类玩法改成了卡牌游戏，让它同时有空间上的较量与策略上的较量，并写下了全部规则。",
+        ),
+      },
+      {
+        label: t("Minghan Li", "Minghan Li"),
+        text: t(
+          "Designed part of the mechanics, wrote the card effects, drew all of the card art and wrote About Shuffle.",
+          "设计了部分机制，撰写了卡牌效果，绘制了全部卡面，并写了「关于洗牌」一节。",
+        ),
+      },
+      {
+        label: t("Guanhao Wang (me)", "Guanhao Wang（我）"),
+        text: [...details.contributions!, t("Playtested the game and fed the results back into the cards.", "参与试玩，并把试玩结果反馈到卡牌设计中。")],
+      },
+    ],
+  },
+];
+---
+
+<ProjectPage
+  title={t(project.title, project.titleZh)}
+  description={project.desc}
+  hero={{ src: project.img }}
+  label={t("Board game design", "桌游设计")}
+  lede={t(project.desc, project.descZh)}
+  facts={[
+    { label: t("My role", "我的角色"), value: details.role },
+    { label: t("Team", "团队"), value: t("Zhe Li, Minghan Li, Guanhao Wang", "Zhe Li、Minghan Li、Guanhao Wang") },
+    { label: t("Timeline", "开发周期"), value: t("One week workshop", "一周工作坊") },
+  ]}
+  actions={[
+    { label: t("Read the game book", "阅读说明书"), url: "#part-2", primary: true },
+    { label: t("Guidebook PDF", "说明书 PDF"), url: "/la-luna-guidebook.pdf" },
+  ]}
+  {chapters}
+  links={[...details.links!, { label: t("Minghan Li's project page", "Minghan Li 的项目页"), url: minghanPage }]}
+>
+  <div slot="game-flow" class="gf">
+    <section class="gf-phase">
+      <p class="gf-tag"><LocalizedText en="Phase 0 · Setup" zh="阶段 0 · 游戏准备" /></p>
+      <ol class="gf-setup">
+        {setup.map((item, index) => (
+          <li><span class="gf-num">{index + 1}</span><LocalizedText {...item} /></li>
+        ))}
+      </ol>
+    </section>
+
+    <p class="gf-arrow" aria-hidden="true">↓</p>
+
+    <section class="gf-phase">
+      <p class="gf-tag"><LocalizedText en="Phase 1 · The turn, repeated" zh="阶段 1 · 回合，循环进行" /></p>
+      <ol class="gf-steps">
+        {turn.map((step, index) => (
+          <li class="gf-step">
+            <div class="gf-box">
+              <p class="gf-step-no"><LocalizedText en={`Step ${index + 1}`} zh={`第 ${index + 1} 步`} /></p>
+              <h3><LocalizedText {...step.name} /></h3>
+              <p><LocalizedText {...step.text} /></p>
+              {step.more?.map((line) => <p class="gf-more"><LocalizedText {...line} /></p>)}
+              {step.end && <p class="gf-alert"><LocalizedText {...step.end} /></p>}
+            </div>
+            <span class="gf-rail" aria-hidden="true"></span>
+          </li>
+        ))}
+      </ol>
+      <p class="gf-loop-label"><LocalizedText en="↑ Next player, back to Step 1" zh="↑ 换下一位玩家，回到第 1 步" /></p>
+    </section>
+
+    <p class="gf-arrow is-exit">
+      <span aria-hidden="true">↓</span>
+      <span class="gf-exit-label"><LocalizedText en="The last star is swept" zh="最后一颗星星被扫走" /></span>
+    </p>
+
+    <section class="gf-phase is-end">
+      <p class="gf-tag"><LocalizedText en="Game end" zh="游戏结束" /></p>
+      <p class="gf-end-line"><LocalizedText en="The game ends at once. Each player counts the stars in their scoring pool." zh="游戏立即结束。双方清点各自计分区里的星星。" /></p>
+      <div class="gf-results">
+        <p class="is-win"><LocalizedText en="More stars swept → you win" zh="扫到的星星更多 → 获胜" /></p>
+        <p class="is-tie"><LocalizedText en="A tie → whoever swept the last star loses" zh="平局 → 扫走最后一颗星星的玩家判负" /></p>
+      </div>
+    </section>
+  </div>
+</ProjectPage>
+
+<style>
+  .gf {
+    --gf-accent: oklch(var(--a));
+    --gf-red: #c8463a;
+    --gf-green: #3f8a4f;
+    display: grid;
+    margin-top: 1.75rem;
+  }
+
+  .gf-phase {
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+  }
+
+  .gf-tag,
+  .gf-step-no {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gf-accent);
+  }
+
+  .gf-setup {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.9rem 1.25rem;
+    margin-top: 0.9rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .gf-setup li {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+  }
+
+  .gf-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--gf-accent);
+    color: oklch(var(--ac));
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .gf-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: 0.35rem;
+    font-size: 1.375rem;
+    line-height: 1;
+    color: var(--gf-accent);
+  }
+
+  .gf-arrow.is-exit {
+    gap: 0.25rem;
+    color: var(--gf-red);
+  }
+
+  .gf-exit-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  /* The turn: four boxes down the left, and on the right a rail from Step 4 back up to Step 1. Each row draws its
+     own piece of the rail from its own middle, so the rail meets every box whatever its height and crosses nothing. */
+  .gf-steps {
+    --gf-gap: 1.75rem;
+    --gf-rail: 2.25rem;
+    display: grid;
+    row-gap: var(--gf-gap);
+    margin-top: 0.9rem;
+  }
+
+  .gf-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--gf-rail);
+  }
+
+  .gf-box {
+    position: relative;
+    padding: 0.9rem 1.1rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: var(--portfolio-canvas, transparent);
+  }
+
+  /* The arrow from one step down to the next, in the gap above the box. */
+  .gf-step + .gf-step .gf-box::before {
+    content: "↓";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translateX(-50%);
+    font-size: 1.25rem;
+    line-height: var(--gf-gap);
+    color: var(--gf-accent);
+  }
+
+  .gf-box h3 {
+    margin-top: 0.15rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .gf-box p:not(.gf-step-no) {
+    margin-top: 0.3rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .gf-box .gf-more {
+    font-size: 0.875rem;
+    opacity: 0.75;
+  }
+
+  .gf-box .gf-alert {
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed color-mix(in srgb, var(--gf-red) 50%, transparent);
+    font-weight: 600;
+    color: var(--gf-red);
+  }
+
+  .gf-rail { position: relative; }
+
+  .gf-rail::before,
+  .gf-rail::after {
+    content: "";
+    position: absolute;
+  }
+
+  /* The upright part, carried through the gap below every row but the last. */
+  .gf-rail::before {
+    right: calc(var(--gf-rail) / 2 - 1px);
+    top: 0;
+    bottom: calc(-1 * var(--gf-gap));
+    border-right: 2px solid var(--gf-accent);
+  }
+
+  .gf-step:first-child .gf-rail::before { top: 50%; }
+  .gf-step:last-child .gf-rail::before { bottom: 50%; }
+
+  /* It leaves Step 4 at its middle and turns back into Step 1, ending in an arrowhead on that box. */
+  .gf-step:is(:first-child, :last-child) .gf-rail::after {
+    left: 0;
+    right: calc(var(--gf-rail) / 2 - 1px);
+    top: calc(50% - 1px);
+    border-top: 2px solid var(--gf-accent);
+  }
+
+  .gf-step:first-child .gf-box::after {
+    content: "";
+    position: absolute;
+    right: -10.5px;
+    top: calc(50% - 6px);
+    border-block: 6px solid transparent;
+    border-right: 9px solid var(--gf-accent);
+  }
+
+  .gf-loop-label {
+    margin-top: 0.75rem;
+    text-align: right;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--gf-accent);
+  }
+
+  .gf-phase.is-end {
+    border-color: var(--gf-red);
+    background: color-mix(in srgb, var(--gf-red) 7%, transparent);
+  }
+
+  .gf-phase.is-end .gf-tag { color: var(--gf-red); }
+
+  .gf-end-line {
+    margin-top: 0.4rem;
+    font-weight: 600;
+  }
+
+  .gf-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+  }
+
+  .gf-results p {
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid;
+    border-radius: 0.4rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .gf-results .is-win {
+    border-color: var(--gf-green);
+    background: color-mix(in srgb, var(--gf-green) 10%, transparent);
+  }
+
+  .gf-results .is-tie {
+    border-color: var(--gf-red);
+    background: color-mix(in srgb, var(--gf-red) 10%, transparent);
+  }
+
+  @media (max-width: 960px) {
+    .gf-setup { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+  }
+
+  @media (max-width: 720px) {
+    .gf-steps { --gf-rail: 1.5rem; }
+    .gf-setup { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

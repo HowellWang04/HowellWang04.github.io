@@ -28,6 +28,8 @@ export type Chapter = {
   formula?: { label: Text; code: string; legend: Text; note: Text };
   table?: { head: Text[]; rows: Text[][] };
   figures?: FigureGroup[];
+  // Markup the page passes in a slot of this name, drawn after the summary.
+  slot?: string;
 };
 type Props = {
   title: Text;
@@ -51,7 +53,9 @@ type Props = {
 const { title, description, image, tone = "paper", hero, label, lede, facts, note, actions, chapters, closing, links } = Astro.props as Props;
 const sections = chapters.map((chapter, index) => ({ id: `part-${index + 1}`, ...chapter.title }));
 const outbound = (url: string) => (url.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" });
----
+const slotted = Object.fromEntries(
+  await Promise.all(chapters.filter((chapter) => chapter.slot).map(async (chapter) => [chapter.slot, await Astro.slots.render(chapter.slot!)])),
+);---
 
 <BaseLayout title={`${title.en} | Guanhao Wang`} {description} image={image ?? hero?.src}>
   <SectionBar slot="section-bar" {title} {sections} />
@@ -95,6 +99,7 @@ const outbound = (url: string) => (url.startsWith("#") ? {} : { target: "_blank"
             <h2 class="pp-chapter-title"><LocalizedText {...chapter.title} /></h2>
           </header>
           {chapter.summary && <p class="pp-summary"><LocalizedText {...chapter.summary} /></p>}
+          {chapter.slot && <Fragment set:html={slotted[chapter.slot]} />}
 
           {chapter.notes && (
             <div class="pp-notes">

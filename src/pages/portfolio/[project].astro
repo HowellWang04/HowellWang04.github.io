@@ -6,7 +6,10 @@ import { teamProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
 
 export function getStaticPaths() {
-  return teamProjects.map((project) => ({ params: { project: project.pageUrl.split("/").pop() }, props: { project } }));
+  // La Luna draws its own page.
+  return teamProjects
+    .filter((project) => project.projectId !== "la-luna")
+    .map((project) => ({ params: { project: project.pageUrl.split("/").pop() }, props: { project } }));
 }
 
 const { project } = Astro.props;

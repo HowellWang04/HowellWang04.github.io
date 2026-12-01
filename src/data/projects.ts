@@ -57,6 +57,19 @@ export const featuredProjects = [
 
 export const teamProjects = [
   {
+    title: "La Luna: Star Sweeper",
+    titleZh: "La Luna: Star Sweeper 月夜扫星",
+    projectId: "la-luna",
+    pageUrl: "/portfolio/la-luna",
+    teamProject: true,
+    img: "/la-luna-cover.jpg",
+    desc: "A 15 minute, two player board game made by a team of three and inspired by Pixar's La Luna. Walk across a 5 × 5 moon whose edges loop around, sweep up stars, and use meteors and 28 action and special cards to outplay your opponent. Whoever collects the most stars wins.",
+    descZh: "三人团队制作的双人桌游，受皮克斯短片《月神》启发，一局约 15 分钟。玩家在边缘首尾相连的 5 × 5 月面上行走、扫星，并利用流星与 28 张行动卡和特殊卡牌与对手周旋，收集星星最多者获胜。",
+    url: "/la-luna-guidebook.pdf",
+    linkLabel: "Guidebook PDF",
+    linkLabelZh: "说明书 PDF",
+  },
+  {
     title: "QnA: RAG Course Q&A Board",
     titleZh: "QnA 课程问答平台",
     projectId: "qna-rag",
@@ -97,18 +110,5 @@ export const teamProjects = [
     playUrl: "https://hawang2004.itch.io/mask",
     jamUrl: "https://globalgamejam.org/games/2026/mask-6-4",
     category: "game-jam",
-  },
-  {
-    title: "La Luna: Star Sweeper",
-    titleZh: "La Luna: Star Sweeper 月夜扫星",
-    projectId: "la-luna",
-    pageUrl: "/portfolio/la-luna",
-    teamProject: true,
-    img: "/la-luna-cover.jpg",
-    desc: "A 15 minute, two player board game made by a team of three and inspired by Pixar's La Luna. Walk across a 5 × 5 moon whose edges loop around, sweep up stars, and use meteors and 28 action and special cards to outplay your opponent. Whoever collects the most stars wins.",
-    descZh: "三人团队制作的双人桌游，受皮克斯短片《月神》启发，一局约 15 分钟。玩家在边缘首尾相连的 5 × 5 月面上行走、扫星，并利用流星与 28 张行动卡和特殊卡牌与对手周旋，收集星星最多者获胜。",
-    url: "/la-luna-guidebook.pdf",
-    linkLabel: "Guidebook PDF",
-    linkLabelZh: "说明书 PDF",
   },
 ];
