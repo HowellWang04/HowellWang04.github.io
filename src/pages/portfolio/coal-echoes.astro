@@ -7,15 +7,26 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import LocalizedText from "../../components/LocalizedText.astro";
 import SectionBar from "../../components/SectionBar.astro";
+import TerrainViewer from "../../components/TerrainViewer.astro";
 import { featuredProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
+import { existsSync } from "node:fs";
+// The game's title logo, red Chinese over the English name, the same as on the portfolio card's cover.
+import logo from "../../../public/coal-echoes-logo.svg?raw";
 
-// The full playthrough on YouTube: the video id, the part after "v=" in its link. Empty shows a "coming soon" poster.
-const youtubeId = "";
+// The full playthrough, a video file in public/, for example "/coal-echoes/playthrough.mp4". Empty shows a "coming soon" poster.
+const playthroughVideo = "";
 
 const project = featuredProjects.find((item) => item.projectId === "coal-echoes")!;
 const details = projectDetails["coal-echoes"];
 const asset = (name: string) => `/coal-echoes/${name}.webp`;
+
+// Short looping clips of the game, muted, in public/coal-echoes/clips. A figure with a clip shows it once the file is
+// there and its picture until then, so a clip goes live by adding the file. The picture is also the clip's poster.
+const clip = (name: string) => `/coal-echoes/clips/${name}.mp4`;
+const hasFile = (path: string) => existsSync(`public${path}`);
+// note: an aside to the steps, marked "!" instead of a number and shown only once its clip file exists.
+type Figure = { src: string; en: string; zh: string; wide?: boolean; step?: { en: string; zh: string }; note?: boolean; clip?: { src: string; en: string; zh: string; scrub?: boolean } };
 
 // The same three facts as the cover of the portfolio PDF.
 const facts = [
@@ -24,93 +35,141 @@ const facts = [
   { label: { en: "Date", zh: "日期" }, value: details.duration },
 ];
 
-// The four levels, day to night, under the story part, named as in the portfolio's emotional curve.
-const route = [
-  { src: asset("route-gate"), en: "01 The Factory Gate", zh: "01 厂区大门" },
-  { src: asset("route-room207"), en: "02 The Dormitory", zh: "02 宿舍楼" },
-  { src: asset("route-ride"), en: "03 The Lower Station", zh: "03 索道下站" },
-  { src: asset("route-ridge"), en: "04 The Upper Station", zh: "04 索道上站" },
+// The emotional curve, as on page 4 of the portfolio: four levels and the ending, each with a short clip from inside
+// the level (its picture until the clip is there), its feeling and how high the curve stands there (0 is the top of
+// the band, 100 the bottom). The story behind each feeling is told in the PDF.
+const curve = [
+  {
+    src: asset("route-gate"), clip: clip("level-gate"), level: 64,
+    stage: { en: "01 The Factory Gate", zh: "01 厂区大门" },
+    mood: { en: "Loss, then curiosity", zh: "失落，然后好奇" },
+  },
+  {
+    src: asset("route-room207"), clip: clip("level-dormitory"), level: 35,
+    stage: { en: "02 The Dormitory", zh: "02 宿舍楼" },
+    mood: { en: "Closeness, then resolve", zh: "亲近，然后下定决心" },
+  },
+  {
+    src: asset("route-ride"), clip: clip("level-lower-station"), level: 9,
+    stage: { en: "03 The Lower Station", zh: "03 索道下站" },
+    mood: { en: "Anticipation", zh: "期待" },
+  },
+  {
+    src: asset("route-diary"), clip: clip("level-upper-station"), level: 91,
+    stage: { en: "04 The Upper Station", zh: "04 索道上站" },
+    mood: { en: "Regret", zh: "遗憾" },
+  },
+  {
+    src: asset("route-ridge"), clip: clip("level-ending"), level: 37,
+    stage: { en: "Ending", zh: "结局" },
+    mood: { en: "Quiet acceptance", zh: "平静的接受" },
+  },
 ];
 
-// One entry per contribution group, in the same order: the sticker beside its heading and its pictures.
-// wide pictures take the full width of the card; the rest sit two to a row.
-const chapters = [
-  { sticker: "sticker-MinerHelmet", route: true, figures: [] },
+// The line through the five points, one per column centre on a 1000 by 100 box, smoothed as a Catmull-Rom spline.
+const points = curve.map((stop, index) => [100 + 200 * index, stop.level]);
+const curvePath = points
+  .map(([x, y], index) => {
+    if (index === 0) return `M${x} ${y}`;
+    const [ax, ay] = points[index - 2] ?? points[index - 1];
+    const [bx, by] = points[index - 1];
+    const [dx, dy] = points[index + 1] ?? [x, y];
+    return `C${bx + (x - ax) / 6} ${by + (y - ay) / 6} ${x - (dx - bx) / 6} ${y - (dy - by) / 6} ${x} ${y}`;
+  })
+  .join(" ");
+
+// The two kinds of Echo under the capture clips, drawn as two ink stamps like the game's ECHO stamp, each with one
+// line on what that kind does for the story and for exploring.
+const echoTypes = [
+  {
+    kind: "main",
+    title: { en: "Main story", zh: "主线" },
+    text: { en: "Carries the story. Each one is a moment grandpa left behind, and finding it moves the story on.", zh: "承载主线叙事。每一处都是外公留下的一个瞬间，找到它，故事才会往前走。" },
+  },
+  {
+    kind: "optional",
+    title: { en: "Optional", zh: "可选" },
+    text: { en: "Rewards curiosity. Found off the main path, each one fills in more of grandpa's world and the time he lived in.", zh: "奖励好奇心。散落在主线之外，每一处都让外公那个年代的样子更完整一些。" },
+  },
+];
+
+// One entry per contribution group, in the same order: the sticker beside its heading, its clips and the PDF pages
+// that break it down. The page shows how each part plays; how it was made stays in the PDF, so the two do not repeat.
+// Clips sit two to a row, or across the card when wide.
+// flow: the figures are numbered steps of one process, joined by arrows (see .ce-figures.is-flow).
+const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?: boolean; echoTypes?: boolean; flow?: boolean; pdf: string; figures: Figure[] }[] = [
+  { sticker: "sticker-MinerHelmet", route: true, pdf: "4", figures: [] },
   {
     sticker: "sticker-RidgeNight",
+    echoTypes: true,
+    flow: true,
+    pdf: "12–14",
     figures: [
-      { src: asset("echo-undiscovered"), en: "Undiscovered Echo. Recognise an Echo.", zh: "未发现的回响。认出回响。" },
-      { src: asset("echo-discovered"), en: "New Echo discovered. A present-day photograph records a trace of the past.", zh: "发现新的回响。一张今天的照片记下过去的痕迹。" },
+      {
+        step: { en: "Recognise the Echo", zh: "认出回响" },
+        src: asset("echo-undiscovered"), en: "Undiscovered Echo. Recognise an Echo.", zh: "未发现的回响。认出回响。",
+        clip: { src: clip("echo-recognise"), en: "Raise the camera, find the old photo's angle, and the frame turns yellow.", zh: "举起相机，找到老照片的角度，取景框变黄。" },
+      },
+      {
+        step: { en: "Take the photo", zh: "按下快门" },
+        src: asset("echo-discovered"), en: "New Echo discovered. A present-day photograph records a trace of the past.", zh: "发现新的回响。一张今天的照片记下过去的痕迹。",
+        clip: { src: clip("echo-capture"), en: "The photo develops, gets its ECHO stamp, and the player's thought comes up.", zh: "照片显影，盖上 ECHO 印章，主角的心声浮现。" },
+      },
+      {
+        step: { en: "Into the scrapbook", zh: "放进手账" },
+        src: asset("echo-notes"), en: "Echo Notes. Shoot a trace of Grandpa's era and the photo gets an ECHO stamp and a handwritten note.", zh: "回响便签。拍下外公那个年代的痕迹，照片会盖上 ECHO 印章，附上一张手写便签。", wide: true,
+        clip: { src: clip("scrapbook-drop"), en: "Dropped beside the 1980 group photo, the note falls in, the tape presses down and the words write themselves out.", zh: "落在 1980 年的合影旁边，便签落下，胶带按上，字一笔一笔写出来。" },
+      },
+      {
+        note: true, wide: true,
+        step: { en: "Careful! Some Echoes need the camera set right", zh: "注意！有些回响要调好相机参数" },
+        src: "", en: "", zh: "",
+        clip: { src: clip("echo-camera-settings"), en: "Some Echoes only count once the camera is set right. The map in the drawer needs the focus pulled onto its pencil lines, and the night view from the ridge needs a wide lens.", zh: "有些回响要把相机调对才算数。抽屉里的地图要把焦点对到铅笔线上，山脊上的夜景要用广角镜头。" },
+      },
     ],
   },
   {
     sticker: "sticker-EnamelMug",
+    pdf: "15",
     figures: [
-      { src: asset("echo-notes"), en: "Echo Notes. Shoot a trace of Grandpa's era and the photo gets an ECHO stamp and a handwritten note.", zh: "回响便签。拍下外公那个年代的痕迹，照片会盖上 ECHO 印章，附上一张手写便签。", wide: true },
-      { src: asset("scrapbook"), en: "Photos, stickers and text. Drag to place, rotate and resize.", zh: "照片、贴纸和文字。拖动摆放、旋转和缩放。", wide: true },
+      {
+        src: asset("scrapbook"), en: "Photos, stickers and text. Drag to place, rotate and resize.", zh: "照片、贴纸和文字。拖动摆放、旋转和缩放。", wide: true,
+        clip: { src: clip("scrapbook-edit"), scrub: true, en: "", zh: "" },
+      },
     ],
   },
   {
-    sticker: "sticker-CablewayBucket",
+    sticker: "sticker-StoneRidge",
+    terrain3d: true,
+    pdf: "10–11",
     figures: [
-      { src: asset("terrain-stages"), en: "Solver comparison. Survey heights, the Poisson join, and crease repair.", zh: "求解对比。实测高度、Poisson 接合和折痕修复。", wide: true },
-      { src: asset("terrain-valley"), en: "Unity view of the valley, rendered with shaders and environment treatment.", zh: "Unity 里的山谷，带着色器和环境处理。", wide: true },
+      {
+        src: asset("terrain-valley"), en: "Unity view of the valley, rendered with shaders and environment treatment.", zh: "Unity 里的山谷，带着色器和环境处理。", wide: true,
+        clip: { src: clip("valley-flight"), scrub: true, en: "A full turn around the valley built from the 1 m survey.", zh: "在用 1 米实测数据做成的山谷里环视一周。" },
+      },
     ],
   },
   {
     stamp: "stamp-Postmark1980",
+    pdf: "8",
     figures: [
-      { src: asset("group-photo"), en: "In the game. Comes with Grandpa's diary and is retaken later at the same gate.", zh: "游戏里的合影。随外公的日记一起找到，之后在同一座大门前重拍。", wide: true },
+      { src: asset("group-photo"), en: "Grandpa's photo, 3 October 1980. It comes with the diary.", zh: "外公的合影，1980 年 10 月 3 日，和日记一起找到。" },
+      {
+        src: asset("route-gate"), en: "The same gate today. The player retakes the photo here.", zh: "今天的同一座大门，玩家在这里重拍。",
+        clip: { src: clip("photo-retake"), en: "Standing in the glowing circle, the player matches grandpa's photo at the same gate.", zh: "站进发光的圆圈，在同一座大门前对准外公照片的角度重拍。" },
+      },
     ],
   },
   {
     sticker: "sticker-PlantStamp",
+    pdf: "9",
     figures: [
-      { src: asset("newspaper-menu"), en: "Newspaper menu. The plant as it once appeared in print.", zh: "报纸菜单。厂区当年见报的样子。", wide: true },
-      { src: asset("print-stage-1"), en: "1 · The live camera image.", zh: "1 · 实时相机画面。" },
-      { src: asset("print-stage-3"), en: "3 · Newsprint shows through, and the ink turns light and uneven. This is the final menu photo.", zh: "3 · 透出新闻纸，墨色变浅且不均匀。这就是菜单上的照片。" },
+      {
+        src: asset("newspaper-menu"), en: "Newspaper menu. The plant as it once appeared in print.", zh: "报纸菜单。厂区当年见报的样子。", wide: true,
+        clip: { src: clip("menu-newspaper"), en: "The menu photo is the live plant view printed as newsprint, and Start New Game leads into the scene.", zh: "菜单上的照片是厂区的实时画面印成报纸，按开始新游戏就进入场景。" },
+      },
     ],
   },
-  {
-    stamp: "echo-stamp",
-    figures: [
-      { src: asset("ridge-photo"), en: "After. The dormitory and the flagpole are in view.", zh: "修改后。宿舍楼和旗杆都进入画面。", wide: true },
-    ],
-  },
-];
-
-// Third-party assets and tools the main scene actually uses, shown in the Credits pop-up. by is left out where unknown.
-const store = "https://assetstore.unity.com/packages/";
-const freesound = "https://freesound.org/people/";
-const credits: { name: string; nameZh?: string; url?: string; by?: string; en: string; zh: string }[] = [
-  { name: "Industrial Harbour", url: `${store}3d/environments/industrial/industrial-harbour-283325`, by: "Leartes Studios", en: "factory buildings, fences, industrial structures", zh: "厂区建筑、围栏和工业构件" },
-  { name: "RockyDesert", url: `${store}3d/environments/landscapes/rockydesert-209196`, en: "rocks, dry grass, dead trees, pebbles", zh: "岩石、枯草、枯树和小石子" },
-  { name: "Military Supplies VOL.4 Furniture", url: `${store}3d/props/furniture/military-supplies-vol-4-furniture-170276`, by: "Dekogon Studios", en: "guardhouse bed, lockers, table and chairs", zh: "门卫室的床、铁皮柜和桌椅" },
-  { name: "Individual models from Sketchfab", nameZh: "Sketchfab 上的零散模型", en: "concrete stairs, locker, old door", zh: "混凝土楼梯、储物柜和旧门" },
-  { name: "MapMagic 2", url: `${store}tools/terrain/mapmagic-2-165180`, by: "Denis Pahunov", en: "terrain tiling and level of detail", zh: "地形分块和细节层次" },
-  { name: "DOTween", url: "https://dotween.demigiant.com/", by: "Demigiant", en: "UI animation", zh: "UI 动效" },
-  { name: "UIEffect", url: "https://github.com/mob-sakai/UIEffect", by: "mob-sakai", en: "UI effects", zh: "UI 特效" },
-  { name: "Halftone shader", url: "https://github.com/daniel-ilett/shaders-halftone", by: "Daniel Ilett", en: "adapted for the main menu, MIT license", zh: "改写后用于主菜单，MIT 许可" },
-  { name: "Kloofendal 48d Partly Cloudy", url: "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky", by: "Poly Haven", en: "daytime sky, CC0", zh: "白天的天空，CC0" },
-  { name: "Qwantani Moonrise", url: "https://polyhaven.com/a/qwantani_moonrise_puresky", by: "Poly Haven", en: "night sky, CC0", zh: "夜晚的天空，CC0" },
-  { name: "Ground textures", nameZh: "地面贴图", url: "https://polyhaven.com/", by: "Poly Haven", en: "CC0", zh: "CC0" },
-  { name: "USGS Sheep Range 1 m DEM", en: "terrain elevation data, public domain", zh: "地形高度数据，公有领域" },
-  { name: "Guitar soundtrack", url: `${freesound}txirimiri/sounds/261608/`, by: "txirimiri", en: "menu music, Freesound, CC0", zh: "主菜单音乐，Freesound，CC0" },
-  { name: "Not To Notice", url: `${freesound}Andrewkn/sounds/504540/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
-  { name: "Dunes", url: `${freesound}Andrewkn/sounds/447511/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
-  { name: "Wandering", url: `${freesound}Andrewkn/sounds/455855/`, by: "Andrewkn", en: "music, Freesound, CC0", zh: "音乐，Freesound，CC0" },
-  { name: "Freesound field recordings", nameZh: "Freesound 实录素材", url: "https://freesound.org/", en: "edited into the sound effects, CC0", zh: "剪辑成音效，CC0" },
-  { name: "Fonts", nameZh: "字体", en: "Imprima, Bitter, Source Han Serif, FZBiaoYaSong", zh: "Imprima、Bitter、思源宋体、方正标雅宋" },
-  { name: "Claude Code, Codex", en: "AI assistants for code and documentation", zh: "AI 助手，协助写代码和文档" },
-];
-
-// The pop-up shows the credits under five headings, each a run of the list above.
-const creditGroups = [
-  { title: { en: "Environment art", zh: "场景美术" }, items: credits.slice(0, 4) },
-  { title: { en: "Tools and code", zh: "工具和代码" }, items: credits.slice(4, 8) },
-  { title: { en: "Sky and terrain", zh: "天空和地形" }, items: credits.slice(8, 12) },
-  { title: { en: "Music and sound", zh: "音乐和音效" }, items: credits.slice(12, 17) },
-  { title: { en: "Fonts and AI assistance", zh: "字体和 AI 协助" }, items: credits.slice(17) },
 ];
 
 const links = [
@@ -136,8 +195,8 @@ const sections = [
     <header class="ce-hero">
       <div class="ce-column ce-hero-text">
         <a href="/portfolio" class="ce-back"><span aria-hidden="true">←</span> <LocalizedText en="Portfolio" zh="作品集" /></a>
-        <h1 class="ce-title"><LocalizedText en={project.title} zh={project.titleZh} /></h1>
-        <p class="ce-lede"><LocalizedText en={project.desc} zh={project.descZh} /></p>
+        <h1 class="ce-logo"><Fragment set:html={logo} /></h1>
+        <p class="ce-lede"><LocalizedText en="A first-person narrative exploration game set in an abandoned coal washing plant in northwest China." zh="第一人称叙事探索游戏，故事发生在中国西北一座废弃的洗煤厂。" /></p>
         <dl class="ce-facts">
           {facts.map(({ label, value }) => (
             <div>
@@ -146,52 +205,28 @@ const sections = [
             </div>
           ))}
         </dl>
-        <div class="ce-actions">
-          <a href="#playthrough" class="btn btn-primary btn-sm"><LocalizedText en="Watch the playthrough" zh="观看完整游玩" /> <span aria-hidden="true">↓</span></a>
-          <button type="button" class="btn btn-primary btn-sm" data-credits-open><LocalizedText en="Credits" zh="素材来源" /></button>
-          <a href={project.url} target="_blank" rel="noopener noreferrer" class="ce-link">GitHub <span aria-hidden="true">↗</span></a>
-          <a href={project.portfolioPdf} target="_blank" rel="noopener noreferrer" class="ce-link"><LocalizedText en={`Portfolio PDF · pp. ${project.portfolioPages}`} zh={`作品集 PDF · 第 ${project.portfolioPages} 页`} /> <span aria-hidden="true">↗</span></a>        </div>
+        <!-- What this page is for and where the rest lives: the page shows the game in play, the PDF how it was made. -->
+        <aside class="ce-pdf-note">
+          <svg class="ce-pdf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8.5L19.25 7.5v13.75H6z M14.5 2.75V7.5h4.75 M9 12h7 M9 15h7 M9 18h4.5" /></svg>
+          <div class="ce-pdf-text">
+            <p class="ce-pdf-title"><LocalizedText en="Design notes are in the PDF" zh="设计说明在 PDF 里" /></p>
+            <p><LocalizedText en="This page shows the game in play. How each part was designed and built, with diagrams and code notes, is in the portfolio PDF. Each part below also links to its page." zh="这个页面展示游戏玩起来的样子。每部分怎么设计、怎么做出来的，包括图表和代码说明，都在作品集 PDF 里。下面每部分结尾也有链接直达对应页。" /></p>
+            <a href={project.portfolioPdf} target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary ce-pdf-open"><LocalizedText en={`Open PDF · pp. ${project.portfolioPages}`} zh={`打开 PDF · 第 ${project.portfolioPages} 页`} /> <span aria-hidden="true">↗</span></a>
+          </div>
+        </aside>
       </div>
     </header>
-
-    <dialog class="ce-credits-dialog paper" data-credits data-lenis-prevent aria-labelledby="ce-credits-title">
-      <header class="ce-credits-head">
-        <h2 id="ce-credits-title" class="ce-chapter-title"><LocalizedText en="Third-party assets and tools" zh="第三方素材和工具" /></h2>
-        <form method="dialog">
-          <button class="btn btn-sm btn-ghost" autofocus><LocalizedText en="Close" zh="关闭" /><span aria-hidden="true">×</span></button>
-        </form>
-      </header>
-      <p class="ce-credits-lede"><LocalizedText en="Coal Echoes is a solo project. These are the outside assets and tools the game uses." zh="Coal Echoes 是个人项目。下面是游戏里用到的外部素材和工具。" /></p>
-      {creditGroups.map((group) => (
-        <section class="ce-credit-group">
-          <h3 class="ce-credit-heading"><LocalizedText {...group.title} /></h3>
-          <ul class="ce-credits">
-            {group.items.map((credit) => (
-              <li>
-                <span class="ce-credit-name">
-                  {credit.url
-                    ? <a href={credit.url} target="_blank" rel="noopener noreferrer"><LocalizedText en={credit.name} zh={credit.nameZh ?? credit.name} /></a>
-                    : <LocalizedText en={credit.name} zh={credit.nameZh ?? credit.name} />}
-                </span>
-                <span class="ce-credit-by">{credit.by}</span>
-                <span class="ce-credit-note"><LocalizedText en={credit.en} zh={credit.zh} /></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </dialog>
 
     <div class="ce-column">
       <section id="playthrough" class="ce-video-wrap" data-reveal>
         <h2 class="ce-section-title"><LocalizedText en="Full playthrough" zh="完整游玩" /></h2>
         <div class="ce-taped ce-video-frame">
-          <ce-video data-youtube-id={youtubeId}>
-            <button type="button" class="ce-poster" disabled={!youtubeId}>
+          <ce-video data-src={playthroughVideo}>
+            <button type="button" class="ce-poster" disabled={!playthroughVideo}>
               <img src={asset("hero-gate")} alt="" loading="lazy" />
               <span class="ce-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
               <span class="ce-poster-label">
-                {youtubeId
+                {playthroughVideo
                   ? <LocalizedText en="Play the full playthrough" zh="播放完整游玩视频" />
                   : <LocalizedText en="Full playthrough coming soon" zh="完整游玩视频即将上线" />}
               </span>
@@ -202,40 +237,101 @@ const sections = [
       </section>
 
       {details.contributionGroups.map((group, index) => {
-        const chapter = chapters[index] ?? { figures: [] };
+        const chapter = chapters[index];
+        // Word joiners keep a page range such as 10–11 on one line.
+        const pages = chapter.pdf.replace("–", "⁠–⁠");
+        // A note waits for its clip; until the file is there it is left out.
+        const shown = chapter.figures.filter((figure) => !figure.note || (figure.clip && hasFile(figure.clip.src)));
+        const figures = shown.length > 0 && (
+          <div class:list={["ce-figures", chapter.flow && "is-flow"]}>
+            {shown.map((figure, figureIndex) => {
+              const live = figure.clip && hasFile(figure.clip.src) ? figure.clip : undefined;
+              // an arrow leads on only to the next numbered step, never into a note
+              const next = shown[figureIndex + 1];
+              return (
+                <figure class:list={["ce-figure", figure.wide && "is-wide", figure.note && "is-note", figure.step && next?.step && !next.note && "has-next"]}>
+                  {figure.step && (
+                    <p class="ce-step">
+                      <span class:list={["ce-step-num", figure.note && "is-note"]}>{figure.note ? "!" : String(figureIndex + 1).padStart(2, "0")}</span>
+                      <LocalizedText {...figure.step} />
+                    </p>
+                  )}
+                  <div class="ce-taped">
+                    {live
+                      ? <video class="ce-clip" src={live.src} poster={figure.src || undefined} muted loop playsinline preload="none" data-clip aria-label={live.en}></video>
+                      : <img src={figure.src} alt="" loading="lazy" />}
+                  </div>
+                  {live?.scrub && (
+                    <div class="ce-scrub" data-scrub>
+                      <button type="button" class="ce-scrub-play" data-scrub-play aria-label="Play or pause">
+                        <svg class="ce-icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="0.6" /><rect x="7.2" y="1.5" width="2.8" height="9" rx="0.6" /></svg>
+                        <svg class="ce-icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" /></svg>
+                      </button>
+                      <input type="range" class="ce-scrub-bar" min="0" max="1000" step="1" value="0" aria-label="Seek" data-scrub-bar />
+                      <span class="ce-scrub-time" data-scrub-time>0:00</span>
+                    </div>
+                  )}
+                  {(live ?? figure).en && <figcaption><LocalizedText en={(live ?? figure).en} zh={(live ?? figure).zh} /></figcaption>}
+                </figure>
+              );
+            })}
+          </div>
+        );
         return (
           <section id={`part-${index + 1}`} class="ce-chapter paper" data-reveal>
             <header class="ce-chapter-head">
               <img class:list={["ce-sticker", chapter.stamp && "is-stamp"]} src={asset(`deco/${chapter.sticker ?? chapter.stamp}`)} alt="" aria-hidden="true" />
               <h2 class="ce-chapter-title"><LocalizedText {...group.title} /></h2>
             </header>
-            <p class="ce-summary"><LocalizedText {...group.summary} /></p>
+            {group.summary && <p class="ce-summary"><LocalizedText {...group.summary} /></p>}
 
             {chapter.route && (
-              <ol class="ce-route">
-                {route.map((stop, stopIndex) => (
-                  <li class="ce-polaroid" style={`--tilt: ${[-2.5, 1.5, -1, 2][stopIndex]}deg`}>
-                    <img src={stop.src} alt="" loading="lazy" />
-                    <span class="ce-hand"><LocalizedText en={stop.en} zh={stop.zh} /></span>
-                  </li>
-                ))}
-              </ol>
+              <figure class="ce-curve">
+                <div class="ce-curve-grid">
+                  <div class="ce-curve-band" aria-hidden="true">
+                    <svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path d={curvePath} /></svg>
+                  </div>
+                  <ol>
+                    {curve.map((stop, stopIndex) => (
+                      <li style={`--i: ${stopIndex + 1}; --row: ${stopIndex + 4}`}>
+                        <span class="ce-curve-stage"><LocalizedText {...stop.stage} /></span>
+                        {hasFile(stop.clip)
+                          ? <video class="ce-curve-photo ce-clip" src={stop.clip} poster={stop.src} muted loop playsinline preload="none" data-clip aria-label={stop.stage.en}></video>
+                          : <img class="ce-curve-photo" src={stop.src} alt="" loading="lazy" />}
+                        <!-- The stop's dot on the curve. Pointing at it enlarges the picture above it. -->
+                        <span class="ce-curve-dot" style={`--level: ${stop.level}`} aria-hidden="true"></span>
+                        <div class="ce-curve-text">
+                          <span class="ce-curve-stage is-inline"><LocalizedText {...stop.stage} /></span>
+                          <h3 class="ce-curve-mood"><LocalizedText {...stop.mood} /></h3>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </figure>
             )}
 
-            <div class="ce-body">
-              {group.details.map((paragraph) => <p><LocalizedText {...paragraph} /></p>)}
-            </div>
+            {chapter.terrain3d && <TerrainViewer />}
 
-            {chapter.figures.length > 0 && (
-              <div class="ce-figures">
-                {chapter.figures.map((figure) => (
-                  <figure class:list={["ce-figure", figure.wide && "is-wide"]}>
-                    <div class="ce-taped"><img src={figure.src} alt="" loading="lazy" /></div>
-                    <figcaption class="ce-hand"><LocalizedText en={figure.en} zh={figure.zh} /></figcaption>
-                  </figure>
+            {figures}
+
+            {chapter.echoTypes && (
+              <div class="ce-echo-types">
+                {echoTypes.map((type) => (
+                  <article class:list={["ce-echo-type", `is-${type.kind}`]}>
+                    <h3 class="ce-echo-name">
+                      <span class="ce-echo-kind"><LocalizedText {...type.title} /></span>
+                      <span class="ce-echo-word">ECHO</span>
+                    </h3>
+                    <p class="ce-echo-text"><LocalizedText {...type.text} /></p>
+                  </article>
                 ))}
               </div>
             )}
+
+            <a class="ce-pdf-link" href={`${project.portfolioPdf}#page=${chapter.pdf.split("–")[0]}`} target="_blank" rel="noopener noreferrer">
+              <LocalizedText en={`Full breakdown in the portfolio PDF · p. ${pages}`} zh={`完整拆解见作品集 PDF 第 ${pages} 页`} /> <span aria-hidden="true">↗</span>
+            </a>
           </section>
         );
       })}
@@ -243,7 +339,7 @@ const sections = [
 
     <footer class="ce-night">
       <div class="ce-column ce-night-text" data-reveal>
-        <p class="ce-closing ce-hand">
+        <p class="ce-closing">
           <LocalizedText en="“The plant is dark. Up here the stars come all the way down to the hills.”" zh="“厂区一片漆黑。在这上面，星星一直铺到山边。”" />
         </p>
         <p class="ce-closing-source"><LocalizedText en="The last Echo note, from the upper station" zh="最后一张回响便签，写在索道上站" /></p>
@@ -259,35 +355,86 @@ const sections = [
 </BaseLayout>
 
 <script>
-  // The YouTube player loads only when the poster is clicked, so the page doesn't pull in YouTube's scripts up front.
+  // The video loads only when the poster is clicked, so the page doesn't download it up front.
   class CoalEchoesVideo extends HTMLElement {
     connectedCallback() {
-      const id = this.dataset.youtubeId;
+      const src = this.dataset.src;
       const poster = this.querySelector("button");
-      if (!id || !poster) return;
+      if (!src || !poster) return;
       poster.addEventListener("click", () => {
-        const player = document.createElement("iframe");
-        player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
-        player.title = "Coal Echoes full playthrough";
-        player.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-        player.allowFullscreen = true;
+        const player = document.createElement("video");
+        player.src = src;
+        player.controls = true;
+        player.autoplay = true;
+        player.playsInline = true;
         poster.replaceWith(player);
       }, { once: true });
     }
   }
   if (!customElements.get("ce-video")) customElements.define("ce-video", CoalEchoesVideo);
 
-  // The Credits pop-up: the page stays still behind it, and a click on the backdrop closes it.
-  import { lenis } from "../../scripts/smooth-scroll";
-  const creditsDialog = document.querySelector<HTMLDialogElement>("[data-credits]");
-  document.querySelector("[data-credits-open]")?.addEventListener("click", () => {
-    lenis?.stop();
-    creditsDialog?.showModal();
-  });
-  creditsDialog?.addEventListener("click", (event) => {
-    if (event.target === creditsDialog) creditsDialog.close();
-  });
-  creditsDialog?.addEventListener("close", () => lenis?.start());
+  // Pages swap in place (view transitions), and this module runs only once, so the page is set up again on every
+  // astro:page-load. Other pages have none of these elements and are left alone.
+  let watcher: IntersectionObserver | undefined;
+
+  function setupCoalEchoes() {
+    // The short clips play while they are on screen or close to it and pause once scrolled away. Readers who ask
+    // for less motion get the poster and the player controls instead.
+    watcher?.disconnect();
+    const clips = document.querySelectorAll<HTMLVideoElement>("[data-clip]");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // a clip with its own bar below keeps that bar instead
+      clips.forEach((video) => (video.controls = !video.closest("figure")?.querySelector("[data-scrub]")));
+    } else if (clips.length) {
+      watcher = new IntersectionObserver((entries) => {
+        entries.forEach(({ target, isIntersecting }) => {
+          const video = target as HTMLVideoElement;
+          // a clip the reader paused stays paused when it comes back on screen
+          if (isIntersecting) { if (!video.dataset.held) video.play().catch(() => {}); }
+          else video.pause();
+        });
+      }, { rootMargin: "300px 0px" });
+      clips.forEach((video) => watcher!.observe(video));
+    }
+    document.querySelectorAll<HTMLElement>("[data-scrub]").forEach(setupScrub);
+  }
+
+  // The bar under a longer clip: play or pause, drag to any moment, and the time.
+  function setupScrub(scrub: HTMLElement) {
+    const video = scrub.closest("figure")!.querySelector<HTMLVideoElement>("video")!;
+    const play = scrub.querySelector<HTMLButtonElement>("[data-scrub-play]")!;
+    const bar = scrub.querySelector<HTMLInputElement>("[data-scrub-bar]")!;
+    const time = scrub.querySelector<HTMLElement>("[data-scrub-time]")!;
+    const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    let dragging = false;
+    const draw = () => {
+      const length = video.duration || 0;
+      const at = length ? video.currentTime / length : 0;
+      if (!dragging) bar.value = String(Math.round(at * 1000));
+      bar.style.setProperty("--p", `${Number(bar.value) / 10}%`);
+      time.textContent = length ? `${clock(video.currentTime)} / ${clock(length)}` : "0:00";
+    };
+    const tick = () => { if (!scrub.isConnected) return; draw(); if (!video.paused) requestAnimationFrame(tick); };
+    const showState = () => scrub.classList.toggle("is-paused", video.paused);
+    video.addEventListener("play", () => { showState(); requestAnimationFrame(tick); });
+    video.addEventListener("pause", () => { showState(); draw(); });
+    video.addEventListener("loadedmetadata", draw);
+    play.addEventListener("click", () => {
+      if (video.paused) { delete video.dataset.held; video.play().catch(() => {}); }
+      else { video.dataset.held = "1"; video.pause(); }
+    });
+    bar.addEventListener("pointerdown", () => (dragging = true));
+    bar.addEventListener("pointerup", () => (dragging = false));
+    bar.addEventListener("input", () => {
+      if (video.readyState === 0) video.load();
+      const seek = () => { video.currentTime = (Number(bar.value) / 1000) * video.duration; draw(); };
+      if (video.duration) seek(); else video.addEventListener("loadedmetadata", seek, { once: true });
+    });
+    showState();
+    draw();
+  }
+
+  document.addEventListener("astro:page-load", setupCoalEchoes);
 </script>
 
 <style>
@@ -389,11 +536,34 @@ const sections = [
 
   .ce-back:hover { opacity: 1; }
 
-  .ce-title {
-    font-size: clamp(2.6rem, 6vw, 4.25rem);
-    font-weight: 700;
-    line-height: 1;
+  /* The title logo between a pair of rules above and a mirrored pair below, as on the cover, without its grey ground.
+     The English name follows the text colour so it stays readable in the dark theme. */
+  .ce-logo {
+    width: min(100%, 27rem);
+    color: #18140f;
   }
+
+  :global(html[data-theme="dark"]) .ce-logo { color: #e9e4d8; }
+
+  .ce-logo::before,
+  .ce-logo::after {
+    content: "";
+    display: block;
+    height: 7px;
+    border-block: 2.5px solid;
+  }
+
+  .ce-logo::before { border-bottom-width: 1px; }
+  .ce-logo::after { border-top-width: 1px; }
+
+  .ce-logo :global(svg) {
+    display: block;
+    width: 88%;
+    height: auto;
+    margin: 0.5rem auto;
+  }
+
+  .ce-logo :global(path[fill="#18140F"]) { fill: currentColor; }
 
   .ce-lede {
     font-size: 1.0625rem;
@@ -416,24 +586,46 @@ const sections = [
     font-weight: 500;
   }
 
-  .ce-actions {
+
+  /* The note under the hero buttons: a slip of paper that says what is on this page and what is in the PDF. */
+  /* No box: only the accent bar on the left, so it reads as a margin note in the same line language as the logo's rules. */
+  .ce-pdf-note {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
+    align-items: flex-start;
+    gap: 1rem;
+    max-width: 44rem;
+    margin-top: 0.75rem;
+    padding: 0.15rem 0 0.2rem 1.25rem;
+    border-left: 8px solid oklch(var(--a));
   }
 
-  .ce-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    border-bottom: 1px solid color-mix(in oklab, oklch(var(--a)) 40%, transparent);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: oklch(var(--a));
+  .ce-pdf-icon {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    fill: none;
+    stroke: oklch(var(--a));
+    stroke-width: 1.5;
+    stroke-linejoin: round;
   }
 
-  .ce-link:hover { border-color: oklch(var(--a)); }
+  .ce-pdf-text {
+    flex: 1;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .ce-pdf-title {
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ce-pdf-open { margin-top: 0.85rem; }
+
+  @media (max-width: 720px) {
+    .ce-pdf-icon { display: none; }
+  }
 
   /* ── Tape: two strips of the game's own note tape across the top corners. ── */
 
@@ -441,27 +633,107 @@ const sections = [
     position: relative;
   }
 
-  .ce-taped::before,
-  .ce-taped::after {
+  /* One strip of tape across the middle of the top edge. */
+  .ce-taped::before {
     content: "";
     position: absolute;
     z-index: 2;
-    top: -0.6rem;
-    width: 4.5rem;
-    height: 1.3rem;
+    top: -0.7rem;
+    left: 50%;
+    width: 5rem;
+    height: 1.4rem;
+    translate: -50% 0;
+    rotate: -3deg;
     background: var(--ce-tape) center / 100% 100% no-repeat;
     pointer-events: none;
   }
 
-  .ce-taped::before { left: -1rem; rotate: -32deg; }
-  .ce-taped::after { right: -1rem; rotate: 32deg; }
-
   .ce-taped > img:not(.ce-echo-stamp),
+  .ce-taped > .ce-clip,
   .ce-taped > :global(ce-video) {
     display: block;
     width: 100%;
     border: 1.5px solid var(--ink-line);
     border-radius: 0.375rem;
+  }
+
+  /* The bar under a longer clip: an inked button, a thin ink track that fills in the accent, and the time in the
+     typewriter face. */
+  .ce-scrub {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    color: var(--paper-ink);
+  }
+
+  .ce-scrub-play {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: inherit;
+    box-shadow: 2px 2px 0 var(--ink-line);
+    cursor: pointer;
+    transition: translate 120ms ease, box-shadow 120ms ease;
+  }
+
+  .ce-scrub-play:hover { translate: -1px -1px; box-shadow: 3px 3px 0 var(--ink-line); }
+  .ce-scrub-play:active { translate: 2px 2px; box-shadow: 0 0 0 var(--ink-line); }
+  .ce-scrub-play svg { width: 0.75rem; height: 0.75rem; fill: currentColor; }
+  .ce-scrub .ce-icon-play,
+  .ce-scrub.is-paused .ce-icon-pause { display: none; }
+  .ce-scrub.is-paused .ce-icon-play { display: block; }
+
+  .ce-scrub-bar {
+    --p: 0%;
+    --track: linear-gradient(to right, oklch(var(--a)) var(--p), color-mix(in oklab, var(--ink-line) 22%, transparent) var(--p));
+    flex: 1;
+    min-width: 0;
+    height: 1.25rem;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .ce-scrub-bar::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--track); }
+  .ce-scrub-bar::-moz-range-track { height: 4px; border-radius: 999px; background: var(--track); }
+
+  .ce-scrub-bar::-webkit-slider-thumb {
+    appearance: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    margin-top: calc(2px - 0.475rem);
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    background: oklch(var(--a));
+    box-shadow: 1.5px 1.5px 0 var(--ink-line);
+  }
+
+  .ce-scrub-bar::-moz-range-thumb {
+    width: 0.95rem;
+    height: 0.95rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    background: oklch(var(--a));
+    box-shadow: 1.5px 1.5px 0 var(--ink-line);
+  }
+
+  .ce-scrub-bar:focus-visible { outline: 2px solid oklch(var(--a)); outline-offset: 4px; border-radius: 999px; }
+
+  .ce-scrub-time {
+    flex: none;
+    min-width: 5.5em;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    opacity: 0.75;
   }
 
   /* ── Video ── */
@@ -496,7 +768,7 @@ const sections = [
     background: #000;
   }
 
-  .ce-video-frame :global(iframe) {
+  .ce-video-frame :global(video) {
     display: block;
     width: 100%;
     height: 100%;
@@ -601,110 +873,225 @@ const sections = [
     font-weight: 500;
   }
 
-  .ce-body {
-    display: grid;
-    gap: 0.9rem;
-    margin-top: 1rem;
-    font-size: 1rem;
-    line-height: 1.7;
-  }
-
-  /* ── Credits: a paper card that opens over the page from the hero's Credits link. ── */
-
-  .ce-credits-dialog {
-    width: min(52rem, calc(100vw - 2rem));
-    max-height: min(85vh, 46rem);
-    margin: auto;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    overflow-y: auto;
-  }
-
-  .ce-credits-dialog::backdrop { background: rgb(28 27 26 / 0.55); }
-
-  /* Close sits on its own line at the top right, with the title below it. */
-  .ce-credits-head {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 0.25rem;
-  }
-
-  .ce-credits-head form { align-self: flex-end; }
-
-  .ce-credits-lede {
-    margin-top: 0.75rem;
-    line-height: 1.6;
-  }
-
-  .ce-credit-group { margin-top: 1.75rem; }
-
-  .ce-credit-heading {
-    margin-bottom: 0.35rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .ce-credits { font-size: 0.95rem; line-height: 1.5; }
-
-  /* Three columns that line up down the whole card: what it is, who made it, what it is used for. */
-  .ce-credits li {
-    display: grid;
-    grid-template-columns: minmax(0, 15rem) minmax(0, 9rem) minmax(0, 1fr);
-    gap: 0.25rem 1.25rem;
-    align-items: baseline;
-    padding-block: 0.3rem;
-  }
-
-  .ce-credit-name { font-weight: 600; }
-
-  @media (max-width: 720px) {
-    .ce-credits li { grid-template-columns: minmax(0, 1fr); }
-    .ce-credit-by:empty { display: none; }
-  }
-
-  .ce-credits a {
+  /* The last line of each part: where the PDF breaks it down. */
+  .ce-pdf-link {
+    display: inline-block;
+    margin-top: 2rem;
     border-bottom: 1px solid color-mix(in oklab, oklch(var(--a)) 40%, transparent);
+    font-size: 0.9rem;
     font-weight: 600;
     color: oklch(var(--a));
   }
 
-  .ce-credits a:hover { border-color: oklch(var(--a)); }
+  .ce-pdf-link:hover { border-color: oklch(var(--a)); }
 
-  .ce-credit-note { opacity: 0.75; }
+  /* ── The two kinds of Echo: two ink stamps in the shape of the game's ECHO stamp, a double ring around the word.
+     The main story one is pressed in solid red, the optional one in a dashed blue, as something the player may pass
+     by. A noise mask takes specks out of the ink, as a rubber stamp leaves them. ── */
 
-  .ce-hand {
-    font-family: var(--font-hand);
-    font-size: 1.35rem;
-    line-height: 1.2;
+  .ce-echo-types {
+    --ce-echo-red: #a3302c;
+    --ce-echo-blue: #34587a;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2rem clamp(1.5rem, 6vw, 4.5rem);
+    margin-top: 2.5rem;
+    padding-block: 0.5rem;
   }
 
-  .ce-route {
+  :global(html[data-theme="dark"]) .ce-echo-types { --ce-echo-red: #e0776d; --ce-echo-blue: #8fb3d6; }
+
+  .ce-echo-type {
+    --ink: var(--ce-echo-red);
+    width: min(100%, 18rem);
+    padding: 1.4rem 1.5rem 1.5rem;
+    border: 3px solid var(--ink);
+    border-radius: 1rem;
+    outline: 1.5px solid var(--ink);
+    outline-offset: -10px;
+    color: var(--ink);
+    text-align: center;
+    rotate: -4deg;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 3.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mask-size: 240px;
+  }
+
+  .ce-echo-type.is-optional {
+    --ink: var(--ce-echo-blue);
+    border-style: dashed;
+    outline-style: dashed;
+    rotate: 3deg;
+  }
+
+  .ce-echo-name {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: 0.1rem;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+
+  .ce-echo-kind {
+    font-size: 0.85rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .ce-echo-word {
+    font-size: 2.6rem;
+    line-height: 1.05;
+    letter-spacing: 0.22em;
+    margin-right: -0.22em;
+  }
+
+  .ce-echo-text {
+    margin: 0.6rem 0 0;
+    padding-top: 0.6rem;
+    border-top: 1.5px solid var(--ink);
+    font-family: var(--font-heading);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  /* ── Emotional curve: five columns of picture, a line through one dot per column, and the feeling below. ──
+     The columns have no gap, so the line's points, drawn at 10%, 30% … 90%, sit on the column centres, where each
+     column's dot is. */
+
+  .ce-curve {
+    --ce-curve: #b5694a;
     margin-top: 1.75rem;
   }
 
-  .ce-polaroid {
-    padding: 0.5rem 0.5rem 0.4rem;
-    border: 1.5px solid var(--ink-line);
-    background: #fffdf6;
-    color: #1c1b1a;
-    rotate: var(--tilt);
-    box-shadow: 2px 3px 0 rgb(28 27 26 / 0.18);
+  :global(html[data-theme="dark"]) .ce-curve { --ce-curve: #d68f6c; }
+
+  /* The five clips reach out past the text to near the card's edges, so each one is a little larger. */
+  .ce-curve-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 1rem calc(0.75rem - clamp(1.25rem, 3vw, 2.5rem)) 0;
+    /* The feelings under the curve size themselves from this width (cqw), so each stays on one line. */
+    container-type: inline-size;
+    /* How tall the curve's band is and the gap above it; the dots are placed from the same two numbers. */
+    --band-height: 6.5rem;
+    --band-top: 1rem;
   }
 
-  .ce-polaroid img {
-    aspect-ratio: 4 / 3;
-    width: 100%;
-    object-fit: cover;
+  .ce-curve-grid ol,
+  .ce-curve-grid li { display: contents; }
+
+  .ce-curve-stage {
+    grid-row: 1;
+    grid-column: var(--i);
+    margin: 0 0.25rem 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
-  .ce-polaroid .ce-hand {
+  .ce-curve-stage.is-inline { display: none; }
+
+  .ce-curve-photo {
+    grid-row: 2;
+    grid-column: var(--i);
     display: block;
-    margin-top: 0.35rem;
+    align-self: start;
+    width: calc(100% - 0.5rem);
+    margin-inline: 0.25rem;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.25rem;
+    /* Grows up and away from the curve, so it never covers the dot that is holding it open. The first and last
+       grow from their outer corner, which keeps them inside the card. */
+    transform-origin: center bottom;
+  }
+
+  .ce-curve-grid li:first-child .ce-curve-photo { transform-origin: left bottom; }
+  .ce-curve-grid li:last-child .ce-curve-photo { transform-origin: right bottom; }
+
+  /* Pointing at a stop's dot enlarges its picture or clip over its neighbours. */
+  .ce-curve-grid li:has(.ce-curve-dot:hover) .ce-curve-photo {
+    z-index: 3;
+    scale: 2;
+    box-shadow: var(--ink-shadow);
+  }
+
+  .ce-curve-band {
+    position: relative;
+    grid-row: 3;
+    grid-column: 1 / -1;
+    height: var(--band-height);
+    margin-block: var(--band-top) 1.25rem;
+  }
+
+  .ce-curve-band svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .ce-curve-band path {
+    fill: none;
+    stroke: var(--ce-curve);
+    stroke-width: 3;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Each dot sits in the band's row, in its own column: centred across it, and as far down the band as its level. */
+  .ce-curve-dot {
+    position: relative;
+    grid-row: 3;
+    grid-column: var(--i);
+    place-self: start center;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: calc(var(--band-top) + var(--band-height) * var(--level) / 100);
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: var(--ce-curve);
+    cursor: zoom-in;
+  }
+
+  /* A wider ring around the dot that also counts as pointing at it, so it is easy to land on. */
+  .ce-curve-dot::after {
+    content: "";
+    position: absolute;
+    inset: -0.9rem;
+    border-radius: 50%;
+  }
+
+  /* Under the pointer the dot swells inside a soft halo of its own colour. */
+  .ce-curve-dot:hover {
+    scale: 1.4;
+    box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--ce-curve) 28%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ce-curve-dot { transition: scale 200ms ease, box-shadow 200ms ease; }
+    .ce-curve-photo { transition: scale 320ms cubic-bezier(0.2, 1, 0.3, 1), box-shadow 320ms ease; }
+  }
+
+  .ce-curve-text {
+    grid-row: 4;
+    grid-column: var(--i);
+    margin-inline: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    /* Centred in its column, so each feeling sits right under its dot. */
     text-align: center;
+  }
+
+  /* One line each: the longest, "Closeness, then resolve", is 23 letters of a typewriter face (0.6em apiece), so
+     the size comes down with the columns just enough for it to fit one of them. */
+  .ce-curve-mood {
+    margin-bottom: 0.3rem;
+    font-size: min(1rem, 1.35cqw);
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .ce-figures {
@@ -716,8 +1103,86 @@ const sections = [
 
   .ce-figure.is-wide { grid-column: 1 / -1; }
 
+  /* ── A process in steps: a numbered label over each figure, and a hand-drawn arrow from one step to the next.
+     Wide: step 1 points right to step 2, and step 2 points down into step 3 below. Narrow: every arrow points down. ── */
+
+  .ce-step {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.8rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .ce-step-num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    background: oklch(var(--a));
+    color: var(--paper);
+    box-shadow: 2px 2px 0 var(--ink-line);
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .ce-figures.is-flow { --ce-arrow-gap: 3.25rem; column-gap: var(--ce-arrow-gap); row-gap: var(--ce-arrow-gap); }
+  .ce-figures.is-flow > .ce-figure { position: relative; }
+
+  /* the aside: a "!" on paper in place of a number */
+  .ce-step-num.is-note { background: var(--paper); color: oklch(var(--a)); font-size: 1rem; }
+
+  .ce-figures.is-flow > .ce-figure.has-next::after,
+  .ce-figures.is-flow > .ce-figure.has-next:first-child .ce-taped::after {
+    content: "";
+    position: absolute;
+    width: 2.4rem;
+    height: 1.4rem;
+    background: oklch(var(--a));
+    -webkit-mask: var(--ce-arrow) center / contain no-repeat;
+    mask: var(--ce-arrow) center / contain no-repeat;
+    pointer-events: none;
+    --ce-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 11c8-3.5 16 1.5 28-1'/%3E%3Cpath d='M24 4.5l6.5 5.5-6.8 5'/%3E%3C/svg%3E");
+  }
+
+  /* step 1 to step 2: across the gap beside the picture */
+  .ce-figures.is-flow > .ce-figure:first-child::after { display: none; }
+  .ce-figures.is-flow > .ce-figure:first-child .ce-taped::after {
+    top: 50%;
+    left: calc(100% + (var(--ce-arrow-gap) - 2.4rem) / 2);
+    translate: 0 -50%;
+  }
+
+  /* step 2 to step 3: down through the gap below */
+  .ce-figures.is-flow > .ce-figure:nth-child(2)::after {
+    top: calc(100% + (var(--ce-arrow-gap) - 2.4rem) / 2);
+    left: 50%;
+    translate: -50% 0;
+    rotate: 90deg;
+    transform-origin: center;
+  }
+
+  @media (max-width: 720px) {
+    /* one column: every step points down to the next */
+    .ce-figures.is-flow > .ce-figure:first-child .ce-taped::after { display: none; }
+    .ce-figures.is-flow > .ce-figure.has-next::after {
+      display: block;
+      top: calc(100% + (var(--ce-arrow-gap) - 2.4rem) / 2);
+      left: 50%;
+      translate: -50% 0;
+      rotate: 90deg;
+    }
+  }
+
   .ce-figure figcaption {
     margin-top: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
     opacity: 0.8;
   }
 
@@ -763,7 +1228,8 @@ const sections = [
 
   .ce-closing {
     max-width: 34rem;
-    font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+    font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+    line-height: 1.4;
   }
 
   .ce-closing-source {
@@ -790,7 +1256,14 @@ const sections = [
   .ce-night .ce-back { margin-top: 1rem; }
 
   @media (max-width: 720px) {
-    .ce-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* The pictures and the curve keep their five columns; the stage names move into the text, which runs full width. */
+    .ce-curve-stage { display: none; }
+    .ce-curve-stage.is-inline { display: block; margin: 0 0 0.15rem; }
+    .ce-curve-grid { margin-inline: 0; --band-height: 4.5rem; --band-top: 0.75rem; }
+    .ce-curve-photo { width: calc(100% - 0.4rem); margin-inline: 0.2rem; }
+    .ce-curve-band { margin-bottom: 1rem; }
+    .ce-curve-text { grid-row: var(--row); grid-column: 1 / -1; margin: 0 0 1rem; text-align: left; }
+    .ce-curve-mood { font-size: 1rem; }
     .ce-figures { grid-template-columns: minmax(0, 1fr); }
     .ce-watermark { display: none; }
     .ce-hero {

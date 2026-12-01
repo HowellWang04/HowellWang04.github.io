@@ -1,0 +1,54 @@
+---
+// The pages of the team and jam projects, one per project, written from the same data their pop-ups used to show.
+// The address is the last part of the project's pageUrl.
+import ProjectPage from "../../layouts/ProjectPage.astro";
+import { teamProjects } from "../../data/projects";
+import { projectDetails } from "../../data/projectDetails";
+
+export function getStaticPaths() {
+  return teamProjects.map((project) => ({ params: { project: project.pageUrl.split("/").pop() }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const details = projectDetails[project.projectId];
+const t = (en: string, zh: string) => ({ en, zh });
+const same = (text: string) => ({ en: text, zh: text });
+
+const facts = [
+  { label: t("My role", "我的角色"), value: details.role },
+  { label: t("Team", "团队背景"), value: details.team },
+  { label: t("Timeline", "开发周期"), value: details.duration },
+].filter((fact) => fact.value);
+
+const actions = [
+  project.playUrl && { label: t("Play", "试玩"), url: project.playUrl, primary: true },
+  project.jamUrl && { label: t("Jam entry", "参赛页面"), url: project.jamUrl },
+  { label: project.linkLabel ? t(project.linkLabel, project.linkLabelZh ?? project.linkLabel) : same("GitHub"), url: project.url },
+].filter(Boolean);
+
+// A project documented part by part gets one card per part; the others get their photos, tools and a list of the work.
+const chapters = details.contributionGroups
+  ? details.contributionGroups.map((group) => ({ kicker: same(group.tools), title: group.title, summary: group.summary, body: group.details }))
+  : [
+      details.photos && {
+        title: t("Prototype", "实物原型"),
+        figures: [{ figures: details.photos.map((photo) => ({ src: photo.src, caption: photo.caption })) }],
+      },
+      details.stack && {
+        title: t("Tools & technology", "技术栈与工具"),
+        notes: details.stack.map((tool) => ({ label: same(tool.name), text: tool.use })),
+      },
+      { title: t("What I owned & delivered", "我负责并完成的工作"), list: details.contributions },
+    ].filter(Boolean);
+---
+
+<ProjectPage
+  title={t(project.title, project.titleZh)}
+  description={project.desc}
+  hero={project.img ? { src: project.img } : undefined}
+  lede={t(project.desc, project.descZh)}
+  {facts}
+  {actions}
+  {chapters}
+  links={details.links}
+/>

@@ -1,0 +1,277 @@
+---
+// Against the Current, following its pages of the portfolio PDF (2 to 12) in the same order, with the PDF's own
+// wording. The appendix of outside visual references is left to the PDF.
+import ProjectPage from "../../layouts/ProjectPage.astro";
+import { featuredProjects } from "../../data/projects";
+import { projectDetails } from "../../data/projectDetails";
+
+const project = featuredProjects.find((item) => item.projectId === "against-the-current")!;
+const details = projectDetails["against-the-current"];
+const asset = (name: string) => `/against-the-current/${name}.webp`;
+const t = (en: string, zh: string) => ({ en, zh });
+const figure = (name: string, en: string, zh: string, wide = false) => ({ src: asset(name), caption: t(en, zh), wide });
+
+const chapters = [
+  {
+    kicker: t("01 / Context", "01 / 背景"),
+    title: t("Inspiration & References", "灵感与参考"),
+    notes: [
+      { label: t("A visit to Chongqing", "一次重庆之行"), text: t("With my mother in Chongqing, I watched performers haul towropes and sing trackers' work songs. I wanted to turn that scene into a place viewers could enter.", "和母亲在重庆时，我看到表演者拉着纤绳、唱着纤夫号子。我想把那个场面做成一个观众可以走进去的地方。") },
+      { label: t("From record to scene", "从记录到场景"), text: t("The reference images informed the forward lean, the line of workers along the bank, and the distance between the people and their boat.", "参考图像决定了前倾的身体、沿岸排开的一列纤夫，以及人和船之间的距离。") },
+    ],
+    figures: [
+      {
+        label: t("Historical & location references", "历史与实地参考"),
+        columns: 4,
+        ratio: "1 / 1",
+        figures: [
+          figure("ref-tracker-formation", "Tracker formation", "纤夫的队列"),
+          figure("ref-river-transport", "River transport", "江上运输"),
+          figure("ref-boat-bank", "Boat and working bank", "船和劳作的河岸"),
+          figure("ref-gorge-shoreline", "Gorge and shoreline", "峡谷与岸线"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("02 / Experience", "02 / 体验"),
+    title: t("Spatial Storytelling", "空间叙事"),
+    notes: [
+      { label: t("The river sets the route", "江水决定路线"), text: t("A narrow bank leaves little room to move. The figures lean in the direction of the pull while the vessel stays close to shore.", "狭窄的河岸几乎没有活动的余地。人物朝着拉纤的方向前倾，船则紧贴着岸边。") },
+      { label: t("The towline connects the scene", "纤绳连起整个场景"), text: t("The rope gives the eye a path from the workers on land to the boat on the water.", "纤绳把视线从岸上的纤夫引向水面上的船。") },
+    ],
+    figures: [
+      {
+        figures: [
+          figure("story-towline", "01 / Trackers · 02 / Towline · 03 / Boat · 04 / River flow, against the direction of pull", "01 / 纤夫 · 02 / 纤绳 · 03 / 船 · 04 / 水流，与拉纤的方向相反", true),
+          figure("story-boat-shelter", "Boat and shelter", "船和棚屋"),
+          figure("story-deck", "Deck and opposite bank", "甲板和对岸"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Environment", "03 / 环境"),
+    title: t("Gorge Blockout", "峡谷白盒"),
+    notes: [
+      { label: t("Early scene views", "早期的场景视角"), text: t("The first scene views establish three large shapes: the cliffs, the open river and the boat. The high-contrast lighting makes it easy to read each silhouette before the warmer grade is introduced.", "最初的场景视角确立了三个大形体，崖壁、开阔的江面和船。高对比的光照让每个剪影都容易辨认，之后才加入偏暖的调色。") },
+    ],
+    figures: [
+      { figures: [figure("blockout-boat", "Low viewpoint tests the silhouette of the boat.", "用低视角检验船的剪影。", true)] },
+      {
+        label: t("Blockout studies / In-engine", "白盒研究 / 引擎内"),
+        text: t("The frame moves from a single landmark to the shape of the river corridor.", "画面从单个地标，转向整条江道的形状。"),
+        columns: 3,
+        figures: [
+          figure("blockout-corridor", "The river corridor", "江道"),
+          figure("blockout-bank", "A narrower bank", "更窄的河岸"),
+          figure("blockout-bend", "Rock and sky at a bend", "江湾处的岩石和天空"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Environment", "03 / 环境"),
+    title: t("Cliff Materials", "崖壁材质"),
+    notes: [
+      { label: t("Shape first", "先定形体"), text: t("Blocky silhouettes and vertical breaks establish the cliff face at a distance. The surface reference gives the rock its layered character.", "块状的剪影和竖向的断裂，在远处就确立了崖面。表面参考给了岩石层层叠叠的质感。") },
+      { label: t("Detail at two scales", "两种尺度的细节"), text: t("The material graph shows a world-projected texture masked by vertex colour, followed by a detail pass and a distance overlay.", "材质图里是一张世界空间投射的纹理，以顶点色作遮罩，之后是细节层和远景叠加层。") },
+    ],
+    figures: [
+      {
+        label: t("Form & surface studies", "形体与表面研究"),
+        columns: 3,
+        ratio: "1 / 1",
+        figures: [
+          figure("cliff-rock-block", "Rock block", "岩块"),
+          figure("cliff-surface-reference", "Surface reference", "表面参考"),
+          figure("cliff-vertical-form", "Vertical form", "竖向形体"),
+        ],
+      },
+      {
+        label: t("Unreal Engine material graph", "Unreal Engine 材质图"),
+        dark: true,
+        figures: [figure("cliff-material-graph", "Vertex-colour mask → detail texture → distance overlay", "顶点色遮罩 → 细节纹理 → 远景叠加", true)],
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Environment", "03 / 环境"),
+    title: t("Ground & Vegetation", "地面与植被"),
+    notes: [
+      { label: t("From cliff to footpath", "从崖壁到小路"), text: t("At river level, small plants and uneven ground mark the transition from water to rock.", "在江面的高度，小型植物和起伏的地面标出了从水到岩石的过渡。") },
+      { label: t("Surface study", "表面研究"), text: t("The asset, texture maps and material graph document the smaller details that sit beneath the larger forms of the gorge.", "资产、纹理贴图和材质图，记录了峡谷大形体之下的那些小细节。") },
+    ],
+    figures: [
+      {
+        label: t("Asset & texture inputs", "资产与纹理输入"),
+        columns: 3,
+        ratio: "1 / 1",
+        figures: [
+          figure("ground-vegetation-asset", "Vegetation asset", "植被资产"),
+          figure("ground-surface-texture", "Surface texture", "表面纹理"),
+          figure("ground-texture-map", "Texture map", "纹理贴图"),
+        ],
+      },
+      {
+        label: t("Material setup", "材质设置"),
+        dark: true,
+        figures: [figure("ground-material-graph", "Surface material graph", "表面材质图", true)],
+      },
+    ],
+  },
+  {
+    kicker: t("04 / Character", "04 / 角色"),
+    title: t("The River Tracker", "纤夫"),
+    notes: [
+      { label: t("A body under load", "负重的身体"), text: t("The gesture study uses a forward lean and bent knees to suggest the weight of the pull.", "姿态研究用前倾的身体和弯曲的膝盖，表现拉纤的重量。") },
+      { label: t("Readable from a distance", "远处也能看清"), text: t("The head wrap and rope give the figure a clear silhouette against the rock. The turnaround records the front, side and back of the concept.", "头巾和纤绳让人物在岩石背景前有清晰的剪影。转面图记录了这个概念的正面、侧面和背面。") },
+    ],
+    figures: [
+      {
+        label: t("Pose study", "姿态研究"),
+        ratio: "4 / 3",
+        dark: true,
+        figures: [
+          figure("tracker-pose-reference", "External pose reference", "外部姿态参考"),
+          figure("tracker-forward-lean", "Forward-lean concept", "前倾的概念"),
+        ],
+      },
+      {
+        label: t("AI-assisted character exploration", "AI 辅助的角色探索"),
+        columns: 3,
+        ratio: "4 / 3",
+        dark: true,
+        figures: [
+          figure("tracker-turnaround", "Front / side / back", "正面 / 侧面 / 背面"),
+          figure("tracker-front", "Front lighting study", "正面光照研究"),
+          figure("tracker-rear", "Rear silhouette", "背面剪影"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("05 / Look development", "05 / 视觉开发"),
+    title: t("Grade & Atmosphere", "调色与大气"),
+    notes: [
+      { label: t("Colour grade", "调色"), text: t("The recorded Unreal settings lower global saturation. Gamma and gain are adjusted separately to control the tonal range.", "记录下来的 Unreal 设置降低了全局饱和度。gamma 和 gain 分开调整，用来控制影调范围。") },
+      { label: t("Depth through fog", "用雾做出纵深"), text: t("Height fog and sky atmosphere shape the far bank so that distant cliffs recede behind the foreground.", "高度雾和天空大气塑造了远岸，让远处的崖壁退到前景之后。") },
+    ],
+    figures: [
+      {
+        label: t("Unreal Engine / Documented editor settings", "Unreal Engine / 记录下来的编辑器设置"),
+        columns: 3,
+        ratio: "1 / 1",
+        dark: true,
+        figures: [
+          figure("grade-colour", "Global colour grading", "全局调色"),
+          figure("grade-height-fog", "Exponential height fog", "指数高度雾"),
+          figure("grade-sky-atmosphere", "Sky atmosphere", "天空大气"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("05 / Look development", "05 / 视觉开发"),
+    title: t("Riverbank Colour Review", "河岸色彩评审"),
+    notes: [
+      { label: t("Review note", "评审意见"), text: t("The source review called out a bank that looked too green. In these views, compare the tint of the rocks and roots with the warmth of the path.", "原始评审指出有一处河岸看起来太绿。在这几个视角里，可以对比岩石和树根的色调与小路的暖色。") },
+      { label: t("What the images show", "图里是什么"), text: t("These are different views of the working bank. The comparison records the colour direction under review.", "这些是劳作河岸的不同视角。这组对比记录了评审中的色彩方向。") },
+    ],
+    figures: [
+      {
+        figures: [
+          figure("review-green", "Green-heavy review view", "偏绿的评审视角"),
+          figure("review-warmer-path", "Working bank with a warmer path", "小路更暖的劳作河岸"),
+          figure("review-rock-root", "Rock and root detail", "岩石和树根的细节"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("06 / In-engine results", "06 / 引擎内成果"),
+    title: t("The Boat & Working Bank", "船与劳作的河岸"),
+    notes: [
+      { label: t("From the shore to the deck", "从岸边到甲板"), text: t("The mooring, landing and shelter establish where the boat belongs. Closer views reveal the timber, rigging and deck.", "系泊处、码头和棚屋交代了船的归属。更近的视角能看到木料、索具和甲板。") },
+    ],
+    figures: [
+      { figures: [figure("boat-cliff-base", "Boat and shelter at the cliff base", "崖脚下的船和棚屋", true)] },
+      {
+        columns: 3,
+        figures: [
+          figure("boat-sail", "Sail and rigging against the gorge", "峡谷前的帆和索具"),
+          figure("boat-deck", "Deck and rigging detail", "甲板和索具的细节"),
+          figure("boat-figure", "Figure aboard against the gorge", "峡谷前船上的人物"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("06 / In-engine results", "06 / 引擎内成果"),
+    title: t("The Gorge at River Level", "江面高度的峡谷"),
+    notes: [
+      { label: t("The river as a continuous route", "江水是一条连续的路线"), text: t("Open water keeps the route legible between alternating banks. From near to far, the rock loses contrast and separates into distinct silhouettes.", "开阔的水面让路线在交错的两岸之间始终清楚。从近到远，岩石的对比逐渐减弱，分成一层层清楚的剪影。") },
+    ],
+    figures: [
+      { figures: [figure("river-wide", "Wide river view with the far bank softened by haze", "开阔的江景，远岸在雾气里变得柔和", true)] },
+      {
+        columns: 4,
+        figures: [
+          figure("river-between-cliffs", "Between the cliffs", "两崖之间"),
+          figure("river-ledges", "Shoreline ledges", "岸边的岩台"),
+          figure("river-light", "Light across the cliff", "掠过崖壁的光"),
+          figure("river-layers", "Distant mountain layers", "远处的层层山影"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("06 / In-engine results", "06 / 引擎内成果"),
+    title: t("Through the Rock Passage", "穿过岩石通道"),
+    figures: [
+      {
+        label: t("Narrow passage / Scene renders", "狭窄通道 / 场景渲染"),
+        text: t("Close rock faces narrow the view and guide it toward the light beyond the opening.", "逼近的岩面收窄了视野，把视线引向开口外的光。"),
+        figures: [
+          figure("passage-entrance", "Entrance between the rock faces", "岩面之间的入口"),
+          figure("passage-pool", "Dark pool inside the passage", "通道里的暗潭"),
+        ],
+      },
+      {
+        label: t("Render comparisons / Development captures", "渲染对比 / 开发过程截图"),
+        text: t("Three captures revisit the same section of rock and water. The stable view makes differences in surface response and brightness easier to see.", "三张截图回到同一段岩石和水面。固定的视角让表面反应和亮度的差别更容易看出来。"),
+        columns: 3,
+        figures: [
+          figure("passage-capture-a", "Development capture A", "开发截图 A"),
+          figure("passage-capture-b", "Development capture B", "开发截图 B"),
+          figure("passage-capture-c", "Development capture C", "开发截图 C"),
+        ],
+      },
+    ],
+  },
+];
+---
+
+<ProjectPage
+  title={t(project.title, project.title)}
+  description={project.desc}
+  tone="gorge"
+  hero={{ src: asset("hero-tracker"), bleed: true, at: "78%" }}
+  lede={t("A 3D environment study of the Three Gorges and the river trackers who hauled wooden boats upstream.", "以三峡和拉着木船逆流而上的纤夫为题材的三维环境习作。")}
+  facts={[
+    { label: t("Software", "软件"), value: t("Unreal Engine", "Unreal Engine") },
+    { label: t("Role", "角色"), value: t("Solo Project", "个人项目") },
+    { label: t("Date", "日期"), value: t("March 2026", "2026 年 3 月") },
+  ]}
+  note={t("Tracker in the gorge / In-engine render", "峡谷里的纤夫 / 引擎内渲染")}
+  actions={[
+    { label: t("See the scene", "看场景"), url: "#part-1", primary: true },
+    { label: t(`Portfolio PDF · pp. ${project.portfolioPages}`, `作品集 PDF · 第 ${project.portfolioPages} 页`), url: project.portfolioPdf },
+  ]}
+  {chapters}
+  closing={{
+    text: t("“The rope gives the eye a path from the workers on land to the boat on the water.”", "“纤绳把视线从岸上的纤夫引向水面上的船。”"),
+    source: t("From Spatial Storytelling", "出自空间叙事一节"),
+  }}
+  links={[{ label: t("Portfolio PDF", "作品集 PDF"), url: project.portfolioPdf }, ...details.links!]}
+/>

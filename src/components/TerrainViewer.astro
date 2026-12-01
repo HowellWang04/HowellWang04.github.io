@@ -1,0 +1,778 @@
+---
+// The Coal Echoes terrain in 3D, at the four stages of the terrain pipeline. The steps along the top are the flow
+// chart and the switch: picking one moves the model to that stage. Drag the model to turn it.
+// The heights come from the game project (TerrainReferences), exported to public/coal-echoes/terrain/terrain.bin by
+// tools/export_terrain.py: one 289 x 289 grid over the 6 km map, holding the raw stitch, the Poisson solve and the crease
+// repair heights, which survey piece owns each point, the crease strength before and after the repair, and the
+// band the Poisson solver recomputed (the creases lie on its edges).
+import LocalizedText from "./LocalizedText.astro";
+
+const steps = [
+  {
+    name: { en: "Survey pieces", zh: "实测片段" },
+    note: { en: "Hand-picked from the USGS 1 m survey of Sheep Range, Nevada. The center plus three of its ridges, scaled and placed to ring the plant.", zh: "从内华达 Sheep Range 的 USGS 1 米实测数据中人工挑选，中间一块加上三段山脊，缩放后摆在厂区四周。" },
+  },
+  {
+    name: { en: "Raw stitch", zh: "直接拼接" },
+    note: { en: "Each point keeps its strongest piece, so steps show where the pieces meet.", zh: "每个点取权重最大那块的高度，片段交界处出现断坎。" },
+  },
+  {
+    name: { en: "Poisson solve", zh: "泊松求解" },
+    note: { en: "The solver recomputes only the band between pieces. Its edges stay pinned to the survey, so straight creases form there.", zh: "求解器只重算片段之间的过渡带，过渡带边缘固定为实测高度，笔直的折痕就出现在那里。" },
+  },
+  {
+    name: { en: "Crease repair", zh: "折痕修复" },
+    note: { en: "A second pass spreads each bend over 60 to 100 m. Slope jumps over 3° across the edges: 9,153 to 0.", zh: "第二遍把每处折弯摊到 60 到 100 米。跨边界坡度突变超过 3 度的采样从 9153 个降到 0。" },
+  },
+];
+
+const pieces = [
+  { en: "Center", zh: "中间", color: "#c9a46b" },
+  { en: "A", zh: "A", color: "#b5694a" },
+  { en: "B", zh: "B", color: "#6f8aa3" },
+  { en: "C", zh: "C", color: "#8a9a5b" },
+];
+---
+
+<div class="tv" data-terrain-viewer data-src="/coal-echoes/terrain/terrain.bin" data-closeup="/coal-echoes/terrain/closeup.bin" data-pieces={JSON.stringify(pieces.map((piece) => piece.color))}>
+  <ol class="tv-steps">
+    {steps.map((step, index) => (
+      <li>
+        <button type="button" class="tv-step" data-stage={index} aria-pressed={index === 0 ? "true" : "false"}>
+          <span class="tv-num">{`0${index + 1}`}</span>
+          <span class="tv-name"><LocalizedText {...step.name} /></span>
+          <span class="tv-note"><LocalizedText {...step.note} /></span>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <div class="tv-view">
+    <canvas class="tv-canvas" aria-label="Coal Echoes terrain in 3D"></canvas>
+    <p class="tv-status" data-terrain-status><LocalizedText en="Loading the terrain…" zh="正在加载地形…" /></p>
+    <div class="tv-legend">
+      <span class="tv-key" data-legend="0">
+        {pieces.map((piece) => <span class="tv-chip"><i style={`background: ${piece.color}`}></i><LocalizedText en={piece.en} zh={piece.zh} /></span>)}
+      </span>
+      <span class="tv-key" data-legend="2 3">
+        <span class="tv-chip"><i class="is-band"></i><LocalizedText en="Band the solver recomputed" zh="求解器重算的过渡带" /></span>
+        <span class="tv-chip"><i class="is-crease"></i><LocalizedText en="Crease, slope bends over 3°" zh="折痕，坡度突变超过 3 度" /></span>
+      </span>
+      <span class="tv-chip"><i class="is-plant"></i><LocalizedText en="The plant, locked" zh="厂区，锁定不动" /></span>
+      <span class="tv-chip"><i class="is-close"></i><LocalizedText en="Close-up area, click it" zh="特写范围，可点击" /></span>
+    </div>
+    <button type="button" class="tv-pin" data-close-open hidden><LocalizedText en="Click to look closer" zh="点击看特写" /></button>
+
+    <!-- Over the view while it is zoomed into the close-up: what it shows, before or after, and the way back. -->
+    <div class="tv-detail" data-detail hidden>
+      <div class="tv-detail-bar">
+        <button type="button" class="tv-back" data-detail-back><span aria-hidden="true">←</span> <LocalizedText en="Whole map" zh="返回全图" /></button>
+        <p class="tv-close-title">
+          <b><LocalizedText en="Close-up, east of the plant" zh="特写，厂区东侧" /></b>
+          <span><LocalizedText en="800 × 1,200 m · 4 m grid · height ×2.4 · low light from the west" zh="800 × 1200 米 · 4 米精度 · 高度放大 2.4 倍 · 西边低角度侧光" /></span>
+        </p>
+        <div class="tv-toggle">
+          <button type="button" data-close="0" aria-pressed="true"><LocalizedText en="Before repair" zh="修复前" /></button>
+          <button type="button" data-close="1" aria-pressed="false"><LocalizedText en="After repair" zh="修复后" /></button>
+        </div>
+      </div>
+      <p class="tv-detail-note"><LocalizedText en="Before, a straight line runs down the slope along the inner edge of the solver's band. After, the bend is spread over 100 m and the line is gone. The ground moved by 4.3 m at most." zh="修复前，过渡带内边缘有一条笔直的线顺着山坡往下。修复后，这处折弯摊开到 100 米宽，线消失了。地面最多只动了 4.3 米。" /></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tv { margin-top: 2rem; }
+
+  /* The flow chart: four steps joined by arrows, each one a button for its stage. */
+  .tv-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.6rem;
+  }
+
+  .tv-steps li { position: relative; }
+
+  .tv-steps li + li::before {
+    content: "→";
+    position: absolute;
+    top: 1.1rem;
+    left: -1.25rem;
+    font-size: 1rem;
+    opacity: 0.5;
+  }
+
+  .tv-step {
+    display: grid;
+    gap: 0.2rem;
+    width: 100%;
+    height: 100%;
+    padding: 0.7rem 0.8rem 0.8rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+  }
+
+  .tv-step:hover { transform: translateY(-2px); }
+
+  .tv-step[aria-pressed="true"] {
+    background: oklch(var(--a));
+    border-color: oklch(var(--a));
+    color: oklch(var(--ac));
+  }
+
+  .tv-num {
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 700;
+    opacity: 0.7;
+  }
+
+  .tv-name { font-weight: 700; }
+
+  .tv-note {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    opacity: 0.8;
+  }
+
+  .tv-view {
+    position: relative;
+    margin-top: 1.25rem;
+    aspect-ratio: 16 / 10;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--ce-day, #f6f0e1) 100%, white 20%), var(--ce-sand, #ecdcc0));
+    overflow: hidden;
+  }
+
+  .tv-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .tv-canvas:active { cursor: grabbing; }
+
+  .tv-status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .tv-status[hidden] { display: none; }
+
+  .tv-legend {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.9rem;
+    max-width: calc(100% - 1.7rem);
+    font-size: 0.8rem;
+    pointer-events: none;
+  }
+
+  .tv-key { display: contents; }
+  .tv-key[hidden] { display: none; }
+
+  .tv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .tv-chip i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.2rem;
+  }
+
+  .tv-chip i.is-crease { background: #e0218a; }
+  .tv-chip i.is-band { background: #5d7fa6; opacity: 0.55; }
+  .tv-chip i.is-close { border: 2px solid oklch(var(--a)); }
+
+  /* The label that follows the close-up area as the model turns; it opens the close-up. */
+  .tv-pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: oklch(var(--a));
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    translate: -50% -130%;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+    cursor: pointer;
+  }
+
+  .tv-pin[hidden] { display: none; }
+
+  /* While zoomed into the close-up, a bar with what it shows, before or after and the way back sits over the view,
+     and a short note at the bottom. The legend and the label step aside. */
+  .tv-detail {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .tv-detail[hidden] { display: none; }
+
+  .tv-detail-bar,
+  .tv-detail-note {
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--ce-day, #f6f0e1) 88%, transparent);
+    backdrop-filter: blur(4px);
+    pointer-events: auto;
+  }
+
+  .tv-detail-bar {
+    top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .tv-detail-bar .tv-close-title { flex: 1; min-width: 12rem; }
+
+  .tv-detail-note {
+    bottom: 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .tv-back {
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tv-back:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+  .tv-view.is-detail .tv-legend { visibility: hidden; }
+
+  .tv-close-title { display: grid; gap: 0.1rem; }
+  .tv-close-title span { font-size: 0.8rem; opacity: 0.7; }
+
+  .tv-toggle {
+    display: inline-flex;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .tv-toggle button {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tv-toggle button[aria-pressed="true"] {
+    background: oklch(var(--a));
+    color: oklch(var(--ac));
+  }
+
+  .tv-chip i.is-plant { border: 2px solid #3a2a1c; border-radius: 50%; }
+
+  @media (max-width: 720px) {
+    .tv-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .tv-steps li + li::before { display: none; }
+    .tv-note { display: none; }
+    .tv-view { aspect-ratio: 4 / 3.4; }
+    .tv-detail-note { display: none; }
+  }
+</style>
+
+<script>
+  // Pages swap in place (view transitions), so every viewer on the page is set up on each astro:page-load.
+  // three.js and the data load only when the viewer comes near the screen.
+  const GRID = 289;
+  const SIZE = 6; // the map is 6 km across; the scene works in kilometres
+  const LIFT = 1.6; // height exaggeration
+  const HEIGHT_LO = -720, HEIGHT_HI = 320;
+  const PLANT = { x: -2158.55, z: -1787.29, radius: 335 };
+  const ORIGIN = { x: -4924, z: -3914 };
+  const CREASE = [0.88, 0.13, 0.54];
+  // The close-up window (world metres), the same as panel 3 of the portfolio's terrain figure, and its grid.
+  const CLOSE = { x0: -1300, x1: -500, z0: -1300, z1: -100, step: 4, cols: 201, rows: 301, lo: -480, hi: -220, lift: 2 };
+
+  function setupTerrainViewers() {
+    document.querySelectorAll<HTMLElement>("[data-terrain-viewer]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      const watcher = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        watcher.disconnect();
+        start(root).catch((error) => {
+          console.error(error);
+          const status = root.querySelector<HTMLElement>("[data-terrain-status]");
+          if (status) status.textContent = "The 3D view could not load here.";
+        });
+      }, { rootMargin: "400px 0px" });
+      watcher.observe(root);
+    });
+  }
+
+  document.addEventListener("astro:page-load", setupTerrainViewers);
+
+  async function start(root: HTMLElement) {
+    const [THREE, { OrbitControls }, buffer, closeBuffer] = await Promise.all([
+      import("three"),
+      import("three/examples/jsm/controls/OrbitControls.js"),
+      fetch(root.dataset.src!).then((response) => response.arrayBuffer()),
+      fetch(root.dataset.closeup!).then((response) => response.arrayBuffer()),
+    ]);
+    const canvas = root.querySelector<HTMLCanvasElement>(".tv-canvas")!;
+    const view = root.querySelector<HTMLElement>(".tv-view")!;
+    const status = root.querySelector<HTMLElement>("[data-terrain-status]")!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-stage]")];
+    const legends = [...root.querySelectorAll<HTMLElement>("[data-legend]")];
+    const pieceColors = (JSON.parse(root.dataset.pieces!) as string[]).map((hex) => new THREE.Color(hex));
+
+    // Read the grid: three heights, the owning piece and the crease strength before and after the repair.
+    const n = GRID * GRID;
+    const toMetres = (raw: Uint16Array) => Float32Array.from(raw, (v) => HEIGHT_LO + (v / 65535) * (HEIGHT_HI - HEIGHT_LO));
+    const raw = toMetres(new Uint16Array(buffer, 0, n));
+    const poisson = toMetres(new Uint16Array(buffer, n * 2, n));
+    const repaired = toMetres(new Uint16Array(buffer, n * 4, n));
+    const owner = new Uint8Array(buffer, n * 6, n);
+    const creaseBefore = new Uint8Array(buffer, n * 7, n);
+    const creaseAfter = new Uint8Array(buffer, n * 8, n);
+    const solved = new Uint8Array(buffer, n * 9, n);
+    const mean = poisson.reduce((sum, h) => sum + h, 0) / n;
+    const heights = [raw, raw, poisson, repaired].map((h) => Float32Array.from(h, (v) => ((v - mean) / 1000) * LIFT));
+
+    // Stage 1 pulls each piece out from the middle so the pieces read as separate parts.
+    const centroid = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, count: 0 }));
+    const gridX = (j: number) => (j / (GRID - 1) - 0.5) * SIZE;
+    const gridZ = (i: number) => -(i / (GRID - 1) - 0.5) * SIZE; // world north (+z) runs away from the viewer
+    for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
+      const c = centroid[owner[i * GRID + j]];
+      c.x += gridX(j); c.z += gridZ(i); c.count++;
+    }
+    const spread = centroid.map((c) => {
+      const x = c.x / c.count, z = c.z / c.count, length = Math.hypot(x, z) || 1;
+      return { x: (x / length) * 0.35, z: (z / length) * 0.35 };
+    });
+
+    // Colours: a sand-to-rock ramp by height, the plant ring, then each stage's own layer.
+    const ramp = ["#a8835a", "#cdab78", "#9c8770", "#ddd2b8"].map((hex) => new THREE.Color(hex));
+    const ink = new THREE.Color("#3a2a1c");
+    // The close-up outline takes the site's accent, read from the label's computed colour through a 1 px canvas.
+    const probe = document.createElement("canvas").getContext("2d")!;
+    probe.fillStyle = getComputedStyle(root.querySelector("[data-close-open]")!).backgroundColor;
+    probe.fillRect(0, 0, 1, 1);
+    const [ar, ag, ab] = probe.getImageData(0, 0, 1, 1).data;
+    const closeBlue = new THREE.Color(`rgb(${ar}, ${ag}, ${ab})`);
+    const base = new Float32Array(n * 3);
+    const color = new THREE.Color();
+    for (let k = 0; k < n; k++) {
+      const t = Math.min(Math.max((poisson[k] + 600) / 900, 0), 1) * (ramp.length - 1);
+      const a = Math.floor(Math.min(t, ramp.length - 2));
+      color.copy(ramp[a]).lerp(ramp[a + 1], t - a);
+      const i = Math.floor(k / GRID), j = k % GRID;
+      const wx = ORIGIN.x + (j / (GRID - 1)) * 6000, wz = ORIGIN.z + (i / (GRID - 1)) * 6000;
+      const ring = Math.abs(Math.hypot(wx - PLANT.x, wz - PLANT.z) - PLANT.radius);
+      if (ring < 22) color.lerp(ink, 0.75 * (1 - ring / 22));
+      // the outline of the close-up below
+      const edge = Math.max(CLOSE.x0 - wx, wx - CLOSE.x1, CLOSE.z0 - wz, wz - CLOSE.z1);
+      if (Math.abs(edge) < 34) color.lerp(closeBlue, 0.9 * Math.min(1, 1.6 * (1 - Math.abs(edge) / 34)));
+      base[k * 3] = color.r; base[k * 3 + 1] = color.g; base[k * 3 + 2] = color.b;
+    }
+    const layer = (pick: (k: number) => [THREE.Color, number] | null, under = base) => {
+      const out = under.slice();
+      for (let k = 0; k < n; k++) {
+        const over = pick(k);
+        if (!over) continue;
+        const [tint, amount] = over;
+        out[k * 3] += (tint.r - out[k * 3]) * amount;
+        out[k * 3 + 1] += (tint.g - out[k * 3 + 1]) * amount;
+        out[k * 3 + 2] += (tint.b - out[k * 3 + 2]) * amount;
+      }
+      return out;
+    };
+    const crease = new THREE.Color(...CREASE);
+    // A crease shows from a 3° bend and is fully coloured by 5°; each line is drawn one grid point wider so it reads.
+    const fade = (deg: number) => Math.min(Math.max((deg / 10 - 3) / 2, 0), 1) * 0.95;
+    const widen = (field: Uint8Array) => {
+      const out = new Uint8Array(n);
+      for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
+        let most = 0;
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+          const a = i + di, b = j + dj;
+          if (a >= 0 && a < GRID && b >= 0 && b < GRID) most = Math.max(most, field[a * GRID + b]);
+        }
+        out[i * GRID + j] = most;
+      }
+      return out;
+    };
+    const before = widen(creaseBefore), after = widen(creaseAfter);
+    // In stages 3 and 4 the band the solver recomputed is tinted, so the creases can be seen to sit on its edges.
+    const bandTint = new THREE.Color("#5d7fa6");
+    const banded = layer((k) => (solved[k] ? [bandTint, (solved[k] / 255) * 0.32] : null));
+    const colors = [
+      layer((k) => [pieceColors[owner[k]], 0.7]),
+      base,
+      layer((k) => (before[k] > 30 ? [crease, fade(before[k])] : null), banded),
+      layer((k) => (after[k] > 30 ? [crease, fade(after[k])] : null), banded),
+    ];
+    const explode = [1, 0, 0, 0];
+
+    // The grid mesh holds every cell inside one piece. The cells that cross from one piece to another are the cliffs
+    // of the raw stitch; they live in a separate wall mesh, so they can grow in after the pieces have slid together.
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(n * 3);
+    const vertexColors = new Float32Array(n * 3);
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(vertexColors, 3));
+    const inside: number[] = [], corners: number[] = [];
+    for (let i = 0; i < GRID - 1; i++) for (let j = 0; j < GRID - 1; j++) {
+      const a = i * GRID + j, b = a + 1, c = a + GRID, d = c + 1;
+      if (owner[a] === owner[b] && owner[a] === owner[c] && owner[a] === owner[d]) inside.push(a, c, b, b, c, d);
+      else corners.push(a, c, b, b, c, d);
+    }
+    geometry.setIndex(new THREE.Uint32BufferAttribute(inside, 1));
+
+    // Each wall cell knows the middle and half the height of its cliff. Its fragments within (1 - grow) of that half
+    // height from the middle are cut away, so the cliff grows down from the higher piece and up from the lower one
+    // until the two meet in the middle.
+    const wallCount = corners.length;
+    const wallGeometry = new THREE.BufferGeometry();
+    const wallPositions = new Float32Array(wallCount * 3);
+    const wallColors = new Float32Array(wallCount * 3);
+    const wallMid = new Float32Array(wallCount), wallHalf = new Float32Array(wallCount);
+    wallGeometry.setAttribute("position", new THREE.BufferAttribute(wallPositions, 3));
+    wallGeometry.setAttribute("color", new THREE.BufferAttribute(wallColors, 3));
+    wallGeometry.setAttribute("aMid", new THREE.BufferAttribute(wallMid, 1));
+    wallGeometry.setAttribute("aHalf", new THREE.BufferAttribute(wallHalf, 1));
+    const grow = { value: 1 };
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+    const wallMaterial = material.clone();
+    wallMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uGrow = grow;
+      shader.vertexShader = shader.vertexShader
+        .replace("void main() {", ["attribute float aMid;", "attribute float aHalf;", "varying float vY;", "varying float vMid;", "varying float vHalf;", "void main() {"].join("\n"))
+        .replace("#include <begin_vertex>", ["#include <begin_vertex>", "vY = transformed.y; vMid = aMid; vHalf = aHalf;"].join("\n"));
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", [
+        "uniform float uGrow;", "varying float vY;", "varying float vMid;", "varying float vHalf;", "void main() {",
+        "  if (abs(vY - vMid) < vHalf * (1.0 - uGrow)) discard;",
+      ].join("\n"));
+    };
+    const mesh = new THREE.Mesh(geometry, material);
+    const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+    wall.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(mesh, wall);
+    const sky = new THREE.HemisphereLight(0xfff4e2, 0x6b5a48, 1.1);
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(-4, 2.2, 1.2); // low light from the west, as in the portfolio figures
+    scene.add(sky, sun);
+    let inDetail = false; // set while the view is zoomed into the close-up
+    let wallsOn = false, zoom = 0; // whether the stage shows cliffs; 0 on the map, 1 in the close-up
+
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    camera.position.set(4.1, 5.9, 8.6);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.rotateSpeed = 0.6;
+    controls.minPolarAngle = 0.25;
+    controls.maxPolarAngle = 1.3;
+    controls.target.set(0, -0.15, 0);
+    controls.update();
+
+    // A narrow view (a phone) moves the camera back so the whole map, pieces pulled apart included, still fits.
+    const baseDistance = camera.position.distanceTo(controls.target);
+    const resize = () => {
+      const { width, height } = view.getBoundingClientRect();
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      if (inDetail) return;
+      const fit = baseDistance * Math.max(1, 1.5 / camera.aspect);
+      camera.position.sub(controls.target).setLength(fit).add(controls.target);
+    };
+    new ResizeObserver(resize).observe(view);
+    resize();
+
+    // Moving between stages: heights and colours blend over a short time. Into stage 1 the pieces first slide into
+    // place at their own heights, then the cliffs between them grow until they meet; out of it the same in reverse.
+    let from = 0, to = 0, startedAt = 0, duration = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1);
+    const apply = (amount: number) => {
+      let f = ease(amount), pull = explode[to], walls = explode[to] ? 0 : 1;
+      if (from !== to && from === 0) {        // slide together, then grow the cliffs
+        pull = 1 - ease(clamp01(amount / 0.55));
+        f = ease(clamp01((amount - 0.55) / 0.45));
+        walls = f;
+      } else if (from !== to && to === 0) {   // shrink the cliffs, then pull the pieces apart
+        f = ease(clamp01(amount / 0.45));
+        walls = 1 - f;
+        pull = ease(clamp01((amount - 0.45) / 0.55));
+      }
+      const hA = heights[from], hB = heights[to], c = ease(amount), cA = colors[from], cB = colors[to];
+      for (let k = 0; k < n; k++) {
+        const i = Math.floor(k / GRID), j = k % GRID, s = spread[owner[k]];
+        positions[k * 3] = gridX(j) + s.x * pull;
+        positions[k * 3 + 1] = hA[k] + (hB[k] - hA[k]) * f;
+        positions[k * 3 + 2] = gridZ(i) + s.z * pull;
+      }
+      for (let k = 0; k < n * 3; k++) vertexColors[k] = cA[k] + (cB[k] - cA[k]) * c;
+      geometry.computeVertexNormals();
+      geometry.attributes.position.needsUpdate = true;
+      geometry.attributes.color.needsUpdate = true;
+
+      wallsOn = walls > 0.001;
+      wall.visible = wallsOn && zoom < 1;
+      grow.value = walls;
+      if (!wallsOn) return;
+      for (let w = 0; w < wallCount; w += 6) {
+        let low = Infinity, high = -Infinity;
+        for (let v = 0; v < 6; v++) {
+          const y = positions[corners[w + v] * 3 + 1];
+          low = Math.min(low, y); high = Math.max(high, y);
+        }
+        for (let v = 0; v < 6; v++) {
+          const k = corners[w + v], o = (w + v) * 3;
+          wallPositions[o] = positions[k * 3]; wallPositions[o + 1] = positions[k * 3 + 1]; wallPositions[o + 2] = positions[k * 3 + 2];
+          wallColors[o] = vertexColors[k * 3]; wallColors[o + 1] = vertexColors[k * 3 + 1]; wallColors[o + 2] = vertexColors[k * 3 + 2];
+          wallMid[w + v] = (low + high) / 2; wallHalf[w + v] = (high - low) / 2 + 0.0001;
+        }
+      }
+      wallGeometry.computeVertexNormals();
+      for (const name of ["position", "color", "aMid", "aHalf"]) wallGeometry.attributes[name].needsUpdate = true;
+    };
+    // The close-up: one crease at 4 m, placed where it lies on the map and lifted a little more than the map. Clicking
+    // its area flies the camera in while the map fades out and this patch fades in, and the light turns low from the
+    // west as in the portfolio figure.
+    const cn = CLOSE.cols * CLOSE.rows;
+    const DETAIL_LIFT = 2.4;
+    const closeHeights = [0, 1].map((s) => Float32Array.from(new Uint16Array(closeBuffer, s * cn * 2, cn), (v) => CLOSE.lo + (v / 65535) * (CLOSE.hi - CLOSE.lo)));
+    const closeLevels = closeHeights.map((h) => Float32Array.from(h, (v) => ((v - mean) / 1000) * DETAIL_LIFT));
+    const closePositions = new Float32Array(cn * 3), closeColors = new Float32Array(cn * 3);
+    const sandLow = new THREE.Color("#a9865c"), sandHigh = new THREE.Color("#e4d2a8");
+    let closeLowest = Infinity, closeHighest = -Infinity;
+    for (const h of closeHeights[0]) { closeLowest = Math.min(closeLowest, h); closeHighest = Math.max(closeHighest, h); }
+    for (let i = 0; i < CLOSE.rows; i++) for (let j = 0; j < CLOSE.cols; j++) {
+      const k = i * CLOSE.cols + j;
+      closePositions[k * 3] = (CLOSE.x0 + j * CLOSE.step - ORIGIN.x) / 1000 - SIZE / 2;
+      closePositions[k * 3 + 2] = -((CLOSE.z0 + i * CLOSE.step - ORIGIN.z) / 1000 - SIZE / 2);
+      color.copy(sandLow).lerp(sandHigh, (closeHeights[0][k] - closeLowest) / (closeHighest - closeLowest));
+      closeColors[k * 3] = color.r; closeColors[k * 3 + 1] = color.g; closeColors[k * 3 + 2] = color.b;
+    }
+    const closeIndex: number[] = [];
+    for (let i = 0; i < CLOSE.rows - 1; i++) for (let j = 0; j < CLOSE.cols - 1; j++) {
+      const a = i * CLOSE.cols + j, b = a + 1, c = a + CLOSE.cols, d = c + 1;
+      closeIndex.push(a, b, c, b, d, c); // north runs away from the viewer, so this order faces up
+    }
+    const closeGeometry = new THREE.BufferGeometry();
+    closeGeometry.setAttribute("position", new THREE.BufferAttribute(closePositions, 3));
+    closeGeometry.setAttribute("color", new THREE.BufferAttribute(closeColors, 3));
+    closeGeometry.setIndex(new THREE.Uint32BufferAttribute(closeIndex, 1));
+    const closeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, transparent: true, opacity: 0 });
+    const closeMesh = new THREE.Mesh(closeGeometry, closeMaterial);
+    closeMesh.visible = false;
+    scene.add(closeMesh);
+    const closeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-close]")];
+
+    let closeFrom = 0, closeTo = 0, closeStarted = -Infinity;
+    const closeApply = (amount: number) => {
+      const e = ease(amount), hA = closeLevels[closeFrom], hB = closeLevels[closeTo];
+      for (let k = 0; k < cn; k++) closePositions[k * 3 + 1] = hA[k] + (hB[k] - hA[k]) * e;
+      closeGeometry.computeVertexNormals();
+      closeGeometry.attributes.position.needsUpdate = true;
+    };
+    const showClose = (after: number) => {
+      closeButtons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.close) === after)));
+      if (after === closeTo) return;
+      closeFrom = closeTo; closeTo = after; closeStarted = performance.now();
+    };
+    closeApply(1);
+
+    // The camera's two resting places: the map as the reader left it, and the close-up seen from high in the east, so
+    // the 1.2 km north-south run lies across the frame and the low west light falls toward the viewer.
+    const closeCenter = new THREE.Vector3(
+      ((CLOSE.x0 + CLOSE.x1) / 2 - ORIGIN.x) / 1000 - SIZE / 2,
+      closeLevels[0].reduce((sum, h) => sum + h, 0) / cn,
+      -(((CLOSE.z0 + CLOSE.z1) / 2 - ORIGIN.z) / 1000 - SIZE / 2),
+    );
+    const detailCamera = closeCenter.clone().add(new THREE.Vector3(0.75, 1.55, 0));
+    const mapCamera = new THREE.Vector3(), mapTarget = new THREE.Vector3();
+    const mapSun = sun.position.clone(), detailSun = new THREE.Vector3(-10, 4.66, 0);
+    const flight = { start: -Infinity, into: true, fromCamera: new THREE.Vector3(), toCamera: new THREE.Vector3(), fromTarget: new THREE.Vector3(), toTarget: new THREE.Vector3() };
+    const detailOverlay = root.querySelector<HTMLElement>("[data-detail]")!;
+    const setZoom = (value: number) => {
+      zoom = value;
+      material.opacity = wallMaterial.opacity = 1 - value;
+      // switching blending needs the shaders rebuilt, or the map stays dark after coming back
+      if (material.transparent !== value > 0) {
+        material.transparent = wallMaterial.transparent = value > 0;
+        material.needsUpdate = wallMaterial.needsUpdate = true;
+      }
+      mesh.visible = value < 1;
+      wall.visible = wallsOn && value < 1;
+      closeMaterial.opacity = value;
+      if (closeMaterial.transparent !== value < 1) {
+        closeMaterial.transparent = value < 1;
+        closeMaterial.needsUpdate = true;
+      }
+      closeMesh.visible = value > 0;
+      sun.position.lerpVectors(mapSun, detailSun, value);
+      sun.intensity = 2.2 + 0.8 * value;
+      sky.intensity = 1.1 - 0.55 * value;
+    };
+    const fly = (into: boolean) => {
+      flight.into = into;
+      flight.start = performance.now();
+      flight.fromCamera.copy(camera.position);
+      flight.fromTarget.copy(controls.target);
+      if (into) { mapCamera.copy(camera.position); mapTarget.copy(controls.target); }
+      flight.toCamera.copy(into ? detailCamera : mapCamera);
+      flight.toTarget.copy(into ? closeCenter : mapTarget);
+      controls.enabled = false;
+      inDetail = into;
+      view.classList.toggle("is-detail", into);
+      detailOverlay.hidden = !into;
+    };
+    const updateFlight = (now: number) => {
+      if (flight.start < 0) return;
+      const t = reduced ? 1 : Math.min((now - flight.start) / 1200, 1), e = ease(t);
+      camera.position.lerpVectors(flight.fromCamera, flight.toCamera, e);
+      controls.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
+      // the map hands over to the close-up in the middle of the flight
+      setZoom(flight.into ? Math.min(Math.max((t - 0.3) / 0.45, 0), 1) : 1 - Math.min(Math.max((t - 0.15) / 0.45, 0), 1));
+      if (t >= 1) { flight.start = -Infinity; controls.enabled = true; }
+    };
+
+    const show = (stage: number) => {
+      if (inDetail) fly(false);
+      if (stage === to && startedAt) return;
+      from = to; to = stage; startedAt = performance.now();
+      duration = reduced ? 0 : from === 0 || to === 0 ? 1800 : 900;
+      buttons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.stage) === stage)));
+      legends.forEach((legend) => (legend.hidden = !legend.dataset.legend!.split(" ").includes(String(stage))));
+    };
+    apply(1);
+    show(0);
+    startedAt = -Infinity; // the first stage is already drawn, so nothing to animate
+    status.hidden = true;
+
+    // The first time the viewer is on screen it plays through the four stages once, until the reader takes over.
+    let autoplay: number | undefined;
+    const stopAutoplay = () => { clearInterval(autoplay); autoplay = undefined; };
+    if (!reduced) autoplay = window.setInterval(() => (to < 3 ? show(to + 1) : stopAutoplay()), 3000);
+    buttons.forEach((button) => button.addEventListener("click", () => { stopAutoplay(); show(Number(button.dataset.stage)); }));
+    canvas.addEventListener("pointerdown", stopAutoplay);
+    closeButtons.forEach((button) => button.addEventListener("click", () => showClose(Number(button.dataset.close))));
+
+    // The close-up area in the 3D view: its four corners projected to the screen each frame. A click inside it (not
+    // a drag) or on its label flies into the close-up, starting from the repair state the 3D view is showing.
+    const cornerIndex = [[CLOSE.x0, CLOSE.z0], [CLOSE.x1, CLOSE.z0], [CLOSE.x1, CLOSE.z1], [CLOSE.x0, CLOSE.z1]].map(([x, z]) =>
+      Math.round(((z - ORIGIN.z) / 6000) * (GRID - 1)) * GRID + Math.round(((x - ORIGIN.x) / 6000) * (GRID - 1)));
+    const projected = cornerIndex.map(() => ({ x: 0, y: 0 }));
+    const point = new THREE.Vector3();
+    const pin = root.querySelector<HTMLButtonElement>("[data-close-open]")!;
+    const clickable = () => to !== 0 && !inDetail && flight.start < 0;
+    const placeArea = () => {
+      pin.hidden = !clickable();
+      if (pin.hidden) return;
+      const { width, height } = view.getBoundingClientRect();
+      cornerIndex.forEach((k, c) => {
+        point.set(positions[k * 3], positions[k * 3 + 1], positions[k * 3 + 2]).project(camera);
+        projected[c].x = ((point.x + 1) / 2) * width;
+        projected[c].y = ((1 - point.y) / 2) * height;
+      });
+      const top = projected.reduce((best, p) => (p.y < best.y ? p : best));
+      pin.style.left = `${projected.reduce((sum, p) => sum + p.x, 0) / 4}px`;
+      pin.style.top = `${top.y}px`;
+    };
+    const insideArea = (x: number, y: number) => {
+      let sign = 0;
+      for (let c = 0; c < 4; c++) {
+        const a = projected[c], b = projected[(c + 1) % 4];
+        const cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+        if (cross !== 0) {
+          if (sign && Math.sign(cross) !== sign) return false;
+          sign = Math.sign(cross);
+        }
+      }
+      return true;
+    };
+    const openClose = () => {
+      stopAutoplay();
+      const after = to === 3 ? 1 : 0;
+      closeFrom = closeTo = after;
+      closeApply(1);
+      showClose(after);
+      fly(true);
+    };
+    pin.addEventListener("click", openClose);
+    root.querySelector("[data-detail-back]")!.addEventListener("click", () => fly(false));
+    let downAt: { x: number; y: number } | null = null;
+    canvas.addEventListener("pointerdown", (event) => { downAt = { x: event.offsetX, y: event.offsetY }; });
+    canvas.addEventListener("pointerup", (event) => {
+      const tap = downAt && Math.hypot(event.offsetX - downAt.x, event.offsetY - downAt.y) < 6;
+      downAt = null;
+      if (tap && clickable() && insideArea(event.offsetX, event.offsetY)) openClose();
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      canvas.style.cursor = !downAt && clickable() && insideArea(event.offsetX, event.offsetY) ? "pointer" : "";
+    });
+
+    // Draw only while the view is on screen.
+    let visible = true;
+    new IntersectionObserver((entries) => (visible = entries.some((entry) => entry.isIntersecting))).observe(view);
+    const frame = (now: number) => {
+      if (!root.isConnected) { renderer.dispose(); stopAutoplay(); return; }
+      requestAnimationFrame(frame);
+      if (visible) {
+        const amount = duration ? Math.min((now - startedAt) / duration, 1) : 1;
+        if (amount < 1 || from !== to) {
+          apply(amount);
+          if (amount >= 1) from = to;
+        }
+        if (zoom > 0) {
+          const closeAmount = reduced ? 1 : Math.min((now - closeStarted) / 700, 1);
+          if (closeAmount < 1 || closeFrom !== closeTo) {
+            closeApply(closeAmount);
+            if (closeAmount >= 1) closeFrom = closeTo;
+          }
+        }
+        updateFlight(now);
+        controls.update();
+        renderer.render(scene, camera);
+        placeArea();
+      }
+    };
+    requestAnimationFrame(frame);
+  }
+</script>

@@ -1,0 +1,290 @@
+---
+// Desert Restoration Simulator, following its pages of the portfolio PDF (2 to 14) in the same order, with the PDF's
+// own wording.
+import ProjectPage from "../../layouts/ProjectPage.astro";
+import { featuredProjects } from "../../data/projects";
+import { projectDetails } from "../../data/projectDetails";
+
+const project = featuredProjects.find((item) => item.projectId === "project-sand")!;
+const details = projectDetails["project-sand"];
+const asset = (name: string) => `/desert-restoration-simulator/${name}.webp`;
+const t = (en: string, zh: string) => ({ en, zh });
+const same = (text: string) => ({ en: text, zh: text });
+const figure = (name: string, en: string, zh: string, wide = false) => ({ src: asset(name), caption: t(en, zh), wide });
+// A screenshot of code or of an editor panel, named by the label above it.
+const panel = (name: string, en: string, zh: string, caption?: { en: string; zh: string }) => ({ src: asset(name), label: t(en, zh), caption });
+// One captured state of the game: the picture, its numbered name and what it shows.
+const capture = (name: string, en: string, zh: string, textEn: string, textZh: string) => ({ src: asset(name), name: t(en, zh), text: t(textEn, textZh) });
+
+const chapters = [
+  {
+    kicker: t("01 / Context / Inspiration", "01 / 背景 / 灵感"),
+    title: t("Inspiration & References", "灵感与参考"),
+    summary: t("Dryland restoration in northwest China informs the game's tension between income and repair.", "中国西北的旱地治理，是这款游戏里收入与修复之间那份张力的来源。"),
+    notes: [
+      {
+        label: t("From landscape to rule", "从地貌到规则"),
+        title: t("The land keeps a record of each decision.", "土地会记下每一个决定。"),
+        text: [
+          t("The project draws on the contrast between shifting dunes and landscapes stabilized by shelterbelts, straw checkerboards and mixed planting.", "项目取材于一组对比，一边是流动的沙丘，一边是被防护林带、草方格和混交种植固定下来的土地。"),
+          t("The simulation puts industrial growth and planting on the same land. Mining makes quick money, factories pay over time, and planting commits money before the landscape recovers.", "模拟把工业增长和植树放在同一片土地上。采矿快速回款，工厂持续产出收入，植树则要先投入资金，之后土地才慢慢恢复。"),
+        ],
+      },
+      { label: t("Player experience", "玩家体验"), text: t("Make the cost of recovery visible in the terrain, vegetation and sky as the player makes decisions.", "玩家每做一个决定，都让恢复的代价在地形、植被和天空里看得见。") },
+    ],
+    figures: [
+      {
+        text: t("Research reference from the original Figma draft.", "来自最初 Figma 草稿的研究参考。"),
+        figures: [
+          figure("ref-moving-sand", "Moving sand", "流动的沙"),
+          figure("ref-vegetation", "Vegetation as a barrier", "作为屏障的植被"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("02 / Gameplay / Player choices", "02 / 玩法 / 玩家的选择"),
+    title: t("Core Gameplay", "核心玩法"),
+    summary: t("Each action changes both the budget and the condition of the district.", "每个操作都会同时改变预算和这片区域的状况。"),
+    steps: [
+      { src: asset("play-mine"), caption: t("Exposed ground after mining.", "采矿后裸露的地面。"), label: t("01 / Cash now", "01 / 现在拿钱"), name: t("Mine", "采矿"), text: t("Mining costs 450 and pays out 900 in three stages by default. It clears trees in a circular area.", "默认参数下，采矿花费 450，分三个阶段共返还 900。它会清除圆形区域内的树木。") },
+      { src: asset("play-factories"), caption: t("Factory cluster on bare terrain.", "裸地上的工厂群。"), label: t("02 / Income over time", "02 / 持续收入"), name: t("Build factories", "建工厂"), text: t("Building costs 1,200 by default. Factories produce income over time and pollute the surrounding district.", "默认建厂花费 1,200。工厂持续产出收入，同时污染周围的区域。") },
+      { src: asset("play-trees"), caption: t("Vegetation under a partly cleared sky.", "部分放晴的天空下的植被。"), label: t("03 / Invest in recovery", "03 / 投资恢复"), name: t("Plant trees", "植树"), text: t("Planting costs 2 per tree by default. Tree cover reduces dust, but factory pollution can undo the gains.", "默认植树每棵花费 2。树木覆盖能减少沙尘，但工厂的污染会把成果抵消掉。") },
+    ],
+    flow: [t("Choose an action", "选择一个操作"), t("Budget and land change", "预算和土地改变"), t("Wind, sand and sky respond", "风、沙和天空作出回应"), t("Plan the next move", "计划下一步")],
+  },
+  {
+    kicker: t("02 / Gameplay / Economy and pollution", "02 / 玩法 / 经济与污染"),
+    title: t("Factory Economy & Pollution", "工厂经济与污染"),
+    summary: t("Diminishing returns limit income while the ecological cost keeps growing.", "边际收益递减限制了收入，生态代价却持续增长。"),
+    steps: [
+      { label: t("01 / Build", "01 / 建造"), text: t("Factory income can fund planting. Default tuning starts at 1.5 per second for the first factory, with a soft cap of 6 per second.", "工厂的收入可以用来植树。默认参数下，第一座工厂每秒产出 1.5，软上限为每秒 6。") },
+      { label: t("02 / Accumulate", "02 / 累积"), text: t("Default pollution removes 0.6 trees per second per factory, even with the economy toggle off.", "默认每座工厂每秒因污染移除 0.6 棵树，即使关闭经济开关也照常进行。") },
+      { label: t("03 / Lose cover", "03 / 失去覆盖"), text: t("As tree cover falls, the environment score drops and the scene becomes dustier. Planting may fail to keep up.", "树木覆盖减少后，环境分数下降，场景变得更多沙尘。植树可能跟不上。") },
+      { label: t("04 / Demolish", "04 / 拆除"), text: t("Removing factories stops their pollution so vegetation can recover toward the clear-sky threshold.", "拆除工厂会停止其污染，让植被朝着放晴的门槛恢复。") },
+    ],
+    figures: [
+      {
+        dark: true,
+        ratio: "4 / 3",
+        figures: [
+          panel("code-economy-tick", "Economy tick", "经济节拍", t("Pollution updates while income and staged mining payouts depend on the economy toggle.", "污染照常更新，收入和分阶段的采矿回款则取决于经济开关。")),
+          panel("code-diminishing-returns", "Diminishing returns", "边际收益递减"),
+          panel("code-pollution", "Pollution accumulator", "污染累加器", t("A timer batches tree removal and refreshes the environment.", "计时器把树木移除分批处理，并刷新环境。")),
+          panel("inspector-placement", "Placement inspectors", "放置系统的 Inspector", t("Tree, factory and mining parameters in Unity.", "Unity 里树木、工厂和采矿的参数。")),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Simulation / Environment index", "03 / 模拟 / 环境指数"),
+    title: t("Environment Index & Feedback", "环境指数与反馈"),
+    summary: t("The simulation uses vegetation and industry to drive changes the player can see.", "模拟用植被和工业来驱动玩家看得见的变化。"),
+    formula: {
+      label: t("Weighted environment index", "加权环境指数"),
+      code: "E = clamp(0.55t − 0.30f − 0.25m + 0.50, 0, 1)",
+      legend: t("t = normalized tree count / f = normalized factory count / m = normalized mining count", "t = 归一化的树木数量 / f = 归一化的工厂数量 / m = 归一化的采矿数量"),
+      note: t("Each input is clamped from 0 to 1. The code starts E at 0.50, then adds the tree effect and subtracts the industry effects.", "每个输入都限制在 0 到 1 之间。代码让 E 从 0.50 起步，再加上树木的影响，减去工业的影响。"),
+    },
+    table: {
+      head: [t("Signal", "信号"), t("Higher E", "E 较高"), t("Lower E", "E 较低")],
+      rows: [
+        [t("Wind", "风"), t("Weaker", "较弱"), t("Stronger", "较强")],
+        [t("Airborne sand", "空中扬沙"), t("Sparser, slower", "更稀，更慢"), t("Denser, faster", "更密，更快")],
+        [t("Heat haze", "热浪"), t("Weaker", "较弱"), t("Stronger, with added factory influence", "较强，还要加上工厂的影响")],
+        [t("Sky", "天空"), t("Blue sky emerges as vegetation grows", "蓝天随植被增长而出现"), t("Dusty yellow", "沙尘的黄色")],
+      ],
+    },
+    figures: [
+      {
+        label: t("The environment as an interface", "把环境当作界面"),
+        figures: [figure("hud-interface", "The HUD shows the score and sky blend separately. The code defaults to 15,000 trees for full sky clearing.", "HUD 分别显示环境分数和天空混合程度。代码默认 15,000 棵树对应天空完全放晴。", true)],
+      },
+    ],
+  },
+  {
+    kicker: t("03 / Simulation / System architecture", "03 / 模拟 / 系统架构"),
+    title: t("System Architecture", "系统架构"),
+    summary: t("The interaction, simulation and rendering layers have distinct responsibilities.", "交互层、模拟层和渲染层各有各的职责。"),
+    steps: [
+      { label: t("01 / Interaction", "01 / 交互"), name: same("DesertEnvironmentUI"), text: t("Sends plant, build and mine actions to the simulation.", "把植树、建厂和采矿操作发送给模拟层。") },
+      { label: t("02 / Simulation", "02 / 模拟"), name: t("Environment, economy and placement", "环境、经济与放置"), text: t("Tracks money, pollution and E. Trees occupy free terrain cells, factories reserve a footprint, and mining clears a circular area.", "跟踪资金、污染和 E。树木占用空闲的地形格，工厂预留占地范围，采矿清除一块圆形区域。") },
+      { label: t("03 / Facade", "03 / 门面"), name: same("DesertFxAPI"), text: t("Takes a snapshot of the scene effects and applies the state requested by the simulation.", "给场景效果拍一份快照，并应用模拟层要求的状态。") },
+      { label: t("04 / Presentation", "04 / 呈现"), name: t("Wind, sand, heat haze and sky", "风、沙、热浪和天空"), text: t("Controllers update the effect layers, including sand reveal and the transition toward blue skies.", "各个控制器更新效果层，包括沙的显现和朝蓝天的过渡。") },
+    ],
+    figures: [{ figures: [{ src: asset("architecture"), wide: true }] }],
+  },
+  {
+    kicker: t("03 / Simulation / Effect state", "03 / 模拟 / 效果状态"),
+    title: t("Environmental Transitions", "环境过渡"),
+    summary: t("A shared snapshot lets several visual effects respond to the same change together.", "一份共用的快照，让多个视觉效果对同一个变化一起响应。"),
+    body: [t("FxSnapshot stores wind, sand, heat distortion and sky settings. DesertFxAPI captures the current values and supplies the target state. A smoothstep curve eases the progress while each setting interpolates between snapshots.", "FxSnapshot 保存风、沙、热浪扭曲和天空的设置。DesertFxAPI 捕获当前数值并给出目标状态。各项设置在快照之间插值，进度由 smoothstep 曲线缓动。")],
+    flow: [t("Capture", "捕获"), t("Recalculate", "重新计算"), t("Apply or blend", "应用或混合")],
+    figures: [
+      {
+        columns: 3,
+        dark: true,
+        ratio: "4 / 3",
+        figures: [
+          panel("code-snapshot", "01 / Capture and write back", "01 / 捕获并写回", t("Snapshot fields and current values.", "快照的字段和当前数值。")),
+          panel("code-apply", "02 / Apply or start a blend", "02 / 应用或开始混合", t("Immediate application and timed transitions.", "立即应用，以及按时间进行的过渡。")),
+          panel("code-interpolate", "03 / Interpolate effect values", "03 / 插值效果数值", t("Current effect values interpolate smoothly toward the target snapshot.", "当前的效果数值平滑地插值到目标快照。")),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("04 / Rendering / Ground sand", "04 / 渲染 / 地表流沙"),
+    title: t("Ground Sand Shader", "地表流沙着色器"),
+    summary: t("Three parallax layers make the surface move with the wind.", "三层视差让地表随风流动。"),
+    notes: [
+      {
+        label: t("Ground sand / Shader study", "地表流沙 / 着色器研究"),
+        title: t("One wind vector, three scales of movement.", "一个风向向量，三种尺度的运动。"),
+        text: [
+          t("The controller passes wind to the terrain or renderer materials. GPU time scrolls the sand textures without accumulating UV offsets on the CPU.", "控制器把风传给地形或渲染器的材质。沙的纹理由 GPU 时间驱动滚动，不在 CPU 上累加 UV 偏移。"),
+          t("Far, middle and near layers move at different rates. The shader blends them and clips low-alpha areas before output.", "远、中、近三层以不同的速度移动。着色器把它们混合，并在输出前裁掉低透明度的区域。"),
+        ],
+      },
+    ],
+    figures: [
+      {
+        columns: 3,
+        dark: true,
+        ratio: "4 / 3",
+        figures: [
+          panel("code-wind-scroll", "Wind and GPU-time scroll", "风与 GPU 时间滚动"),
+          panel("code-parallax", "Parallax composite", "视差合成"),
+          panel("code-material-update", "Material property update", "材质属性更新"),
+        ],
+      },
+      {
+        figures: [
+          figure("sand-a", "Ground-sand detail.", "地表流沙的细节。"),
+          figure("sand-b", "Ground-sand pass on the dry terrain.", "干燥地形上的地表流沙 Pass。"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("04 / Rendering / Airborne sand", "04 / 渲染 / 空中扬沙"),
+    title: t("Airborne Sand Shader", "空中扬沙着色器"),
+    summary: t("Near, middle and far sheets make the dust volume legible across the terrain.", "近、中、远三层面片，让沙尘的体量在整片地形上都看得清。"),
+    body: [t("Noise varies density within each sheet. Scene-depth fading softens intersections with the ground, and camera-distance and edge fades soften the boundaries.", "噪声改变每层面片内的浓度。场景深度淡出柔化了与地面的交界，相机距离淡出和边缘淡出柔化了面片的边界。")],
+    figures: [
+      {
+        label: t("Shader stages", "着色器的各个阶段"),
+        dark: true,
+        ratio: "2 / 1",
+        figures: [
+          panel("air-wind-scroll", "01 / Wind scroll", "01 / 风的滚动"),
+          panel("air-dual-noise", "02 / Dual noise", "02 / 双重噪声"),
+          panel("air-fades", "03 / Depth and edge fades", "03 / 深度与边缘淡出"),
+          panel("air-density", "04 / Density, color and fog", "04 / 浓度、颜色和雾"),
+        ],
+      },
+      {
+        columns: 3,
+        dark: true,
+        ratio: "4 / 3",
+        figures: [
+          panel("air-layer-transforms", "Layer transforms", "各层的变换"),
+          panel("air-layer-inspector", "Layer inspector", "面片层的 Inspector"),
+          panel("air-layer-stack", "Layer stack", "层的叠放"),
+          panel("air-material-assignment", "Material assignment", "材质指定"),
+          panel("air-viewport", "Viewport preview", "视口预览"),
+          panel("air-scene-view", "Scene view / Sheet bounds", "场景视图 / 面片范围"),
+        ],
+      },
+    ],
+  },
+  {
+    kicker: t("04 / Rendering / Heat distortion", "04 / 渲染 / 热浪扭曲"),
+    title: t("Heat Distortion", "热浪扭曲"),
+    summary: t("A masked fullscreen pass makes the air shimmer where the scene needs it.", "一个带遮罩的全屏 Pass，让空气在场景需要的地方抖动起来。"),
+    body: [t("Two noise samples offset the scene-color lookup. Depth and world height mask the distortion so it stays within the intended range. The URP renderer feature enqueues the pass, with exposed strength, noise and scroll controls.", "两次噪声采样偏移了场景颜色的采样位置。深度和世界高度为扭曲做遮罩，把它限制在预期的范围内。URP Renderer Feature 把这个 Pass 加入渲染队列，强度、噪声和滚动参数都可以调节。")],
+    figures: [
+      {
+        columns: 3,
+        dark: true,
+        ratio: "4 / 3",
+        figures: [
+          panel("heat-noise-offset", "Noise offset", "噪声偏移"),
+          panel("heat-mask", "Depth + height mask", "深度 + 高度遮罩"),
+          panel("heat-warp", "Scene-color warp", "场景颜色扭曲"),
+          panel("heat-renderer-feature", "Renderer feature", "Renderer Feature"),
+          panel("heat-controller", "Runtime controller", "运行时控制器"),
+          panel("heat-inspector", "Renderer inspector", "渲染器的 Inspector"),
+        ],
+      },
+      { figures: [figure("heat-in-game", "In-game heat distortion around the factory", "游戏里工厂周围的热浪扭曲")] },
+    ],
+  },
+  {
+    kicker: t("05 / In game / Scene captures 01", "05 / 游戏内 / 场景截图 01"),
+    title: t("Dryland & Industrial States", "旱地与工业状态"),
+    summary: t("Three dryland states show what construction changes on the map.", "三种旱地状态，展示建设给地图带来的改变。"),
+    steps: [
+      capture("state-bare", "01 / Bare terrain", "01 / 裸地", "Bare sand fills the foreground beneath the yellow sky.", "黄色的天空下，前景全是裸露的沙。"),
+      capture("state-sparse", "02 / Sparse development", "02 / 零星的开发", "Scattered factories share the terrain with a small amount of vegetation.", "零散的工厂和少量植被共用这片地形。"),
+      capture("state-cluster", "03 / Factory cluster", "03 / 工厂群", "Industrial buildings form clusters across the dry district.", "工业建筑在这片干旱的区域里聚成一簇一簇。"),
+    ],
+  },
+  {
+    kicker: t("05 / In game / Scene captures 02", "05 / 游戏内 / 场景截图 02"),
+    title: t("Vegetation & Sky Recovery", "植被与天空的恢复"),
+    summary: t("Compare tree cover and sky color across three captured states.", "对比三种状态下的树木覆盖和天空颜色。"),
+    steps: [
+      capture("state-planted", "04 / Factories within planted land", "04 / 种植地里的工厂", "Factory clusters remain visible among scattered trees.", "零散的树木之间，工厂群仍然看得见。"),
+      capture("state-denser", "05 / Denser cover", "05 / 更密的覆盖", "The sky shifts away from yellow as vegetation fills in.", "随着植被长满，天空不再那么黄。"),
+      capture("state-blue-sky", "06 / Blue sky", "06 / 蓝天", "Dense tree cover and a blue sky make a visible contrast with the bare map.", "茂密的树木和蓝天，与裸露的地图形成看得见的对比。"),
+    ],
+  },
+  {
+    kicker: t("05 / In game / HUD captures 01", "05 / 游戏内 / HUD 截图 01"),
+    title: t("Industrial Growth in Play", "游玩中的工业增长"),
+    summary: t("The decision panel keeps the economy and ecological state in the same view.", "决策面板让经济和生态状态出现在同一个画面里。"),
+    steps: [
+      capture("hud-factories", "07 / Operating factories", "07 / 运转中的工厂", "The HUD exposes money, tree count and factory pollution alongside a dusty view.", "HUD 在沙尘弥漫的画面旁，列出资金、树木数量和工厂污染。"),
+      capture("hud-low-cash", "08 / Low cash", "08 / 资金不足", "Planting, construction and mining remain visible as costs compete for limited cash.", "各项花费争抢有限的资金时，植树、建设和采矿仍然都摆在眼前。"),
+      capture("hud-low-score", "09 / Low environment score", "09 / 环境分数低", "The captured district has scattered trees, several factories and a yellow sky.", "截图里的区域有零散的树木、几座工厂和黄色的天空。"),
+    ],
+  },
+  {
+    kicker: t("05 / In game / HUD captures 02", "05 / 游戏内 / HUD 截图 02"),
+    title: t("Mining & Restoration in Play", "游玩中的采矿与恢复"),
+    summary: t("Use the HUD and the landscape together to read the results of different choices.", "把 HUD 和地貌放在一起看，读出不同选择的结果。"),
+    steps: [
+      capture("hud-vegetated", "10 / Vegetated district", "10 / 长满植被的区域", "The HUD shows a partial clear-sky blend over broadly planted terrain.", "大面积种植的地形上，HUD 显示天空部分放晴。"),
+      capture("hud-mining-scar", "11 / Mining scar", "11 / 采矿留下的伤疤", "The exposed patch makes vegetation loss visible at the scale of the map.", "裸露的这一块，让植被的损失在整张地图的尺度上都看得见。"),
+      capture("hud-clear-sky", "12 / Clear-sky state", "12 / 放晴的状态", "A dense stand of trees sits below blue skies. A factory is still visible.", "蓝天下是一片茂密的树林。还能看到一座工厂。"),
+    ],
+  },
+];
+---
+
+<ProjectPage
+  title={t(project.title, project.titleZh)}
+  description={project.desc}
+  tone="dryland"
+  hero={{ src: asset("hero-factories"), bleed: true, at: "70%" }}
+  label={t("Land management game prototype", "土地经营游戏原型")}
+  lede={t("Manage a dryland district through mining, industry and tree planting. Each source of income changes what the land can support, and every recovery plan has to pay for itself.", "通过采矿、工业和植树来经营一片旱地。每一种收入来源都会改变土地能承载的东西，每一个恢复计划都得自己挣出成本。")}
+  facts={[
+    { label: t("Software", "软件"), value: same("Unity 6 · URP") },
+    { label: t("Role", "角色"), value: t("Solo Project", "个人项目") },
+    { label: t("Date", "日期"), value: t("January 2026", "2026 年 1 月") },
+  ]}
+  note={t("Gameplay systems, C# programming and art direction", "玩法系统、C# 编程与美术指导")}
+  actions={[
+    { label: t("See the game", "看游戏"), url: "#part-1", primary: true },
+    { label: same("GitHub"), url: project.url },
+    { label: t(`Portfolio PDF · pp. ${project.portfolioPages}`, `作品集 PDF · 第 ${project.portfolioPages} 页`), url: project.portfolioPdf },
+  ]}
+  {chapters}
+  closing={{
+    text: t("“The land keeps a record of each decision.”", "“土地会记下每一个决定。”"),
+    source: t("From landscape to rule", "从地貌到规则"),
+  }}
+  links={[{ label: t("Portfolio PDF", "作品集 PDF"), url: project.portfolioPdf }, ...details.links!]}
+/>

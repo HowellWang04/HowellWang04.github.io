@@ -1,0 +1,641 @@
+---
+// The page of one project, for every project that doesn't draw its own (Coal Echoes and Vanishing Fireflies do).
+// It follows the Coal Echoes page: an opening with the project's picture, name and facts, then one paper card per
+// part of the work, and the links at the bottom. It leaves out that page's scrapbook dressing, which belongs to the
+// game. The top bar turns into the list of parts once the opening has scrolled away.
+// A page passes its content as data; tone picks the colours the page runs through from top to bottom.
+import BaseLayout from "./BaseLayout.astro";
+import LocalizedText from "../components/LocalizedText.astro";
+import SectionBar from "../components/SectionBar.astro";
+
+type Text = { en: string; zh: string };
+type Figure = { src: string; label?: Text; caption?: Text; wide?: boolean };
+// A run of pictures under one heading. columns is how many sit in a row (2 unless given); ratio gives every frame
+// the same shape with the picture whole inside it; dark puts code and editor screenshots on their own dark ground.
+type FigureGroup = { label?: Text; text?: Text; columns?: number; ratio?: string; dark?: boolean; figures: Figure[] };
+export type Chapter = {
+  kicker?: Text;
+  title: Text;
+  summary?: Text;
+  // Short labelled paragraphs side by side.
+  notes?: { label: Text; title?: Text; text: Text | Text[] }[];
+  body?: Text[];
+  list?: Text[];
+  // Numbered items in a row, each with an optional picture.
+  steps?: { src?: string; caption?: Text; label?: Text; name?: Text; text?: Text }[];
+  // Stages joined by arrows.
+  flow?: Text[];
+  formula?: { label: Text; code: string; legend: Text; note: Text };
+  table?: { head: Text[]; rows: Text[][] };
+  figures?: FigureGroup[];
+};
+type Props = {
+  title: Text;
+  description: string;
+  image?: string;
+  tone?: "paper" | "gorge" | "dryland";
+  // bleed runs the picture edge to edge behind the opening, fading into the page on the side the words sit on;
+  // without it the picture is a framed cover beside the words.
+  // at is where the picture is held from side to side ("left", "70%").
+  hero?: { src: string; bleed?: boolean; textSide?: "left" | "right"; at?: string };
+  label?: Text;
+  lede: Text;
+  facts: { label: Text; value: Text }[];
+  note?: Text;
+  actions: { label: Text; url: string; primary?: boolean }[];
+  chapters: Chapter[];
+  closing?: { text: Text; source: Text };
+  links: { label: Text; url: string }[];
+};
+
+const { title, description, image, tone = "paper", hero, label, lede, facts, note, actions, chapters, closing, links } = Astro.props as Props;
+const sections = chapters.map((chapter, index) => ({ id: `part-${index + 1}`, ...chapter.title }));
+const outbound = (url: string) => (url.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" });
+---
+
+<BaseLayout title={`${title.en} | Guanhao Wang`} {description} image={image ?? hero?.src}>
+  <SectionBar slot="section-bar" {title} {sections} />
+  <main slot="hero" class="pp-page" data-tone={tone}>
+    <header
+      class:list={["pp-hero", hero?.bleed ? "is-bleed" : "is-framed", hero?.textSide === "right" && "is-right"]}
+      style={hero?.bleed ? `--pp-hero: url(${hero.src}); --pp-hero-at: ${hero.at ?? "center"}` : undefined}
+    >
+      <div class="pp-column pp-hero-inner">
+        <div class="pp-hero-text">
+          <a href="/portfolio" class="pp-back"><span aria-hidden="true">←</span> <LocalizedText en="Portfolio" zh="作品集" /></a>
+          <h1 class="pp-title"><LocalizedText {...title} /></h1>
+          {label && <p class="pp-kicker"><LocalizedText {...label} /></p>}
+          <p class="pp-lede"><LocalizedText {...lede} /></p>
+          <dl class="pp-facts">
+            {facts.map((fact) => (
+              <div>
+                <dt><LocalizedText {...fact.label} /></dt>
+                <dd><LocalizedText {...fact.value} /></dd>
+              </div>
+            ))}
+          </dl>
+          {note && <p class="pp-fine"><LocalizedText {...note} /></p>}
+          <div class="pp-actions">
+            {actions.map((action) => (
+              <a href={action.url} class={action.primary ? "btn btn-primary btn-sm" : "pp-link"} {...outbound(action.url)}>
+                <LocalizedText {...action.label} /> <span aria-hidden="true">{action.url.startsWith("#") ? "↓" : "↗"}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+        {hero && !hero.bleed && <img class="pp-cover" src={hero.src} alt="" />}
+      </div>
+    </header>
+
+    <div class="pp-column">
+      {chapters.map((chapter, index) => (
+        <section id={`part-${index + 1}`} class="pp-chapter paper" data-reveal>
+          <header>
+            {chapter.kicker && <p class="pp-kicker"><LocalizedText {...chapter.kicker} /></p>}
+            <h2 class="pp-chapter-title"><LocalizedText {...chapter.title} /></h2>
+          </header>
+          {chapter.summary && <p class="pp-summary"><LocalizedText {...chapter.summary} /></p>}
+
+          {chapter.notes && (
+            <div class="pp-notes">
+              {chapter.notes.map((item) => (
+                <div>
+                  <h3 class="pp-label"><LocalizedText {...item.label} /></h3>
+                  {item.title && <p class="pp-note-title"><LocalizedText {...item.title} /></p>}
+                  {[item.text].flat().map((paragraph) => <p><LocalizedText {...paragraph} /></p>)}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {chapter.body && (
+            <div class="pp-body">
+              {chapter.body.map((paragraph) => <p><LocalizedText {...paragraph} /></p>)}
+            </div>
+          )}
+
+          {chapter.list && (
+            <ul class="pp-list">
+              {chapter.list.map((item) => <li><LocalizedText {...item} /></li>)}
+            </ul>
+          )}
+
+          {chapter.steps && (
+            <ol class="pp-steps" style={`--steps: ${chapter.steps.length}`}>
+              {chapter.steps.map((step) => (
+                <li>
+                  {step.src && <img class="pp-shot" src={step.src} alt="" loading="lazy" />}
+                  {step.caption && <p class="pp-fine"><LocalizedText {...step.caption} /></p>}
+                  {step.label && <p class="pp-label"><LocalizedText {...step.label} /></p>}
+                  {step.name && <h3 class="pp-step-name"><LocalizedText {...step.name} /></h3>}
+                  {step.text && <p class="pp-step-text"><LocalizedText {...step.text} /></p>}
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {chapter.flow && (
+            <p class="pp-flow pp-label">
+              {chapter.flow.map((stage, stageIndex) => (
+                <>{stageIndex > 0 && <span aria-hidden="true">→</span>}<LocalizedText {...stage} /></>
+              ))}
+            </p>
+          )}
+
+          {chapter.formula && (
+            <div class="pp-formula">
+              <h3 class="pp-label"><LocalizedText {...chapter.formula.label} /></h3>
+              <pre class="pp-math"><code>{chapter.formula.code}</code></pre>
+              <p><LocalizedText {...chapter.formula.legend} /></p>
+              <p class="pp-fine"><LocalizedText {...chapter.formula.note} /></p>
+            </div>
+          )}
+
+          {chapter.table && (
+            <table class="pp-table">
+              <thead>
+                <tr>{chapter.table.head.map((cell) => <th class="pp-label"><LocalizedText {...cell} /></th>)}</tr>
+              </thead>
+              <tbody>
+                {chapter.table.rows.map((row) => (
+                  <tr>{row.map((cell) => <td><LocalizedText {...cell} /></td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {chapter.figures?.map((group) => (
+            <div class="pp-group">
+              {group.label && <h3 class="pp-label"><LocalizedText {...group.label} /></h3>}
+              {group.text && <p class="pp-group-text"><LocalizedText {...group.text} /></p>}
+              <div
+                class:list={["pp-figures", (group.columns ?? 2) > 2 && "is-many", group.ratio && "is-even", group.dark && "is-dark"]}
+                style={`--columns: ${group.columns ?? 2}; --ratio: ${group.ratio ?? "auto"}`}
+              >
+                {group.figures.map((figure) => (
+                  <figure class:list={["pp-figure", figure.wide && "is-wide"]}>
+                    {figure.label && <p class="pp-label"><LocalizedText {...figure.label} /></p>}
+                    <div class="pp-frame"><img src={figure.src} alt="" loading="lazy" /></div>
+                    {figure.caption && <figcaption><LocalizedText {...figure.caption} /></figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+
+    <footer class="pp-end">
+      <div class="pp-column pp-end-text" data-reveal>
+        {closing && <p class="pp-closing"><LocalizedText {...closing.text} /></p>}
+        {closing && <p class="pp-closing-source"><LocalizedText {...closing.source} /></p>}
+        <div class="pp-end-links">
+          {links.map((link) => (
+            <a href={link.url} target="_blank" rel="noopener noreferrer"><LocalizedText {...link.label} /> <span aria-hidden="true">↗</span></a>
+          ))}
+        </div>
+        <a href="/portfolio" class="pp-back"><span aria-hidden="true">←</span> <LocalizedText en="Back to the portfolio" zh="回到作品集" /></a>
+      </div>
+    </footer>
+  </main>
+</BaseLayout>
+
+<style>
+  /* ── Tones: the colours the page runs through, top to bottom. The first is the canvas itself, so the header and
+     the top bar match the page; the last carries on into the site footer. Paper, the default, is the site's own
+     canvas all the way down. ── */
+
+  /* Against the Current: river haze and pale stone, down into the shade of the gorge. */
+  :global(.portfolio-canvas:has(.pp-page[data-tone="gorge"])) {
+    --portfolio-canvas: #efe7d6;
+    --pp-2: #e4d9c1;
+    --pp-3: #9d927a;
+    --pp-end: #23241f;
+    --pp-end-ink: #ece4d2;
+  }
+
+  :global(html[data-theme="dark"] .portfolio-canvas:has(.pp-page[data-tone="gorge"])) {
+    --portfolio-canvas: #1a1b17;
+    --pp-2: #22221c;
+    --pp-3: #1b1c18;
+    --pp-end: #101110;
+  }
+
+  /* Desert Restoration Simulator: the dusty yellow sky at the top clears to blue by the end, as it does in the game. */
+  :global(.portfolio-canvas:has(.pp-page[data-tone="dryland"])) {
+    --portfolio-canvas: #f3e4bd;
+    --pp-2: #ecd6a2;
+    --pp-3: #dfe0cf;
+    --pp-end: #b7d4ec;
+    --pp-end-ink: #1c2a38;
+  }
+
+  :global(html[data-theme="dark"] .portfolio-canvas:has(.pp-page[data-tone="dryland"])) {
+    --portfolio-canvas: #1d1810;
+    --pp-2: #2a2113;
+    --pp-3: #1e2227;
+    --pp-end: #13233a;
+    --pp-end-ink: #dbe8f5;
+  }
+
+  :global(.portfolio-canvas:has(.pp-page) footer.footer) {
+    margin-bottom: 0;
+    padding-bottom: 1.25rem;
+    background: var(--pp-end, var(--portfolio-canvas));
+    color: var(--pp-end-ink, inherit);
+  }
+
+  .pp-page {
+    position: relative;
+    overflow: hidden;
+    margin-top: -3.5rem;
+    background: linear-gradient(
+      to bottom,
+      var(--portfolio-canvas) 0%,
+      var(--portfolio-canvas) 14%,
+      var(--pp-2, var(--portfolio-canvas)) 45%,
+      var(--pp-3, var(--portfolio-canvas)) 100%
+    );
+  }
+
+  .pp-column {
+    position: relative;
+    width: min(100%, 66rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  /* ── Opening ── */
+
+  .pp-hero-text {
+    display: grid;
+    justify-items: start;
+    gap: 0.9rem;
+  }
+
+  /* The picture runs edge to edge and fades into the page under the words and at the bottom. */
+  .pp-hero.is-bleed {
+    --fade: 90deg;
+    display: flex;
+    align-items: flex-end;
+    min-height: min(92vh, 54rem);
+    padding: 6.5rem 0 3rem;
+    background:
+      linear-gradient(var(--fade), var(--portfolio-canvas) 0%, color-mix(in srgb, var(--portfolio-canvas) 86%, transparent) 34%, transparent 58%),
+      linear-gradient(0deg, var(--portfolio-canvas) 0%, transparent 30%),
+      linear-gradient(180deg, color-mix(in srgb, var(--portfolio-canvas) 60%, transparent) 0%, transparent 14%),
+      var(--pp-hero) var(--pp-hero-at) 40% / cover no-repeat;
+  }
+
+  .pp-hero.is-bleed.is-right { --fade: 270deg; }
+  .pp-hero.is-bleed .pp-hero-inner { width: min(100%, 66rem); }
+  .pp-hero.is-bleed .pp-hero-text > * { width: min(100%, 34rem); }
+  .pp-hero.is-bleed.is-right .pp-hero-text > * { margin-left: auto; }
+
+  /* The picture is a framed cover beside the words. */
+  .pp-hero.is-framed { padding: 8rem 0 3.5rem; }
+
+  .pp-hero.is-framed .pp-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 2.5rem 3.5rem;
+  }
+
+  .pp-hero.is-framed .pp-hero-inner:has(.pp-cover) { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); }
+  .pp-hero.is-framed .pp-hero-text > * { max-width: 40rem; }
+
+  .pp-cover {
+    width: 100%;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.75rem;
+    box-shadow: var(--ink-shadow);
+  }
+
+  .pp-back {
+    display: inline-flex;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    opacity: 0.75;
+    transition: opacity 150ms ease;
+  }
+
+  .pp-back:hover { opacity: 1; }
+
+  .pp-title {
+    font-size: clamp(2.4rem, 5.4vw, 4rem);
+    font-weight: 700;
+    line-height: 1.02;
+  }
+
+  .pp-lede {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+
+  .pp-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .pp-facts dt {
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .pp-facts dd {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .pp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .pp-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-bottom: 1px solid color-mix(in oklab, oklch(var(--a)) 40%, transparent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: oklch(var(--a));
+  }
+
+  .pp-link:hover { border-color: oklch(var(--a)); }
+
+  .pp-fine {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    opacity: 0.7;
+  }
+
+  /* ── Parts: one paper card each. ── */
+
+  .pp-chapter {
+    position: relative;
+    margin-bottom: 3.5rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+    /* A jump to a part stops below the top bar. */
+    scroll-margin-top: 4.5rem;
+  }
+
+  .pp-hero.is-bleed + .pp-column { padding-top: 2.5rem; }
+
+  .pp-chapter-title {
+    margin-top: 0.35rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .pp-kicker,
+  .pp-label {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pp-kicker,
+  .pp-notes .pp-label,
+  .pp-steps .pp-label,
+  .pp-group > .pp-label,
+  .pp-formula .pp-label { color: oklch(var(--a)); }
+
+  .pp-summary {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    font-weight: 500;
+  }
+
+  .pp-notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1.5rem 2rem;
+    margin-top: 1.75rem;
+  }
+
+  .pp-notes p {
+    margin-top: 0.4rem;
+    line-height: 1.65;
+  }
+
+  .pp-notes .pp-note-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .pp-body {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.25rem;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .pp-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+    line-height: 1.7;
+  }
+
+  /* LocalizedText is an inline-block, which would drop the bullet to the item's last line. */
+  .pp-list li > :global(span) { display: block; }
+
+  .pp-steps {
+    display: grid;
+    grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+    margin-top: 1.75rem;
+  }
+
+  .pp-shot {
+    display: block;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    object-fit: cover;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.375rem;
+  }
+
+  .pp-shot + .pp-fine { margin-top: 0.5rem; }
+  .pp-steps .pp-label:not(:first-child) { margin-top: 0.9rem; }
+
+  .pp-step-name {
+    margin-top: 0.3rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .pp-step-text {
+    margin-top: 0.3rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .pp-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .pp-formula { margin-top: 1.75rem; }
+
+  .pp-math {
+    margin-block: 0.6rem;
+    padding: 0.9rem 1.1rem;
+    white-space: pre-wrap;
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-family: var(--font-heading);
+    font-size: clamp(1rem, 2.4vw, 1.375rem);
+  }
+
+  .pp-formula > p + p { margin-top: 0.35rem; }
+
+  .pp-table {
+    width: 100%;
+    margin-top: 1.5rem;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .pp-table :is(th, td) {
+    padding: 0.55rem 1rem 0.55rem 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .pp-table th { opacity: 0.7; }
+
+  /* ── Pictures: each inside the ink line. ── */
+
+  .pp-group { margin-top: 2.25rem; }
+  .pp-group-text { margin-top: 0.4rem; line-height: 1.65; }
+
+  .pp-figures {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+    align-items: start;
+  }
+
+  .pp-group > :is(.pp-label, .pp-group-text) + .pp-figures { margin-top: 0.9rem; }
+
+  .pp-figure.is-wide { grid-column: 1 / -1; }
+  .pp-figure > .pp-label { margin-bottom: 0.5rem; }
+
+  .pp-frame {
+    overflow: hidden;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.375rem;
+  }
+
+  .pp-frame img {
+    display: block;
+    width: 100%;
+  }
+
+  /* Frames of one shape, with each picture whole inside its own. */
+  .pp-figures.is-even .pp-frame {
+    aspect-ratio: var(--ratio);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+  }
+
+  .pp-figures.is-even .pp-frame img {
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .pp-figures.is-dark .pp-frame { background: #1e1f22; }
+
+  .pp-figure figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    opacity: 0.75;
+  }
+
+  /* ── The end: the closing line and the links, on the last colour of the page. ── */
+
+  .pp-end {
+    padding: 9rem 0 5rem;
+    background: linear-gradient(180deg, transparent 0%, var(--pp-end, transparent) 45%);
+    color: var(--pp-end-ink, inherit);
+  }
+
+  .pp-page[data-tone="paper"] .pp-end { padding-top: 1rem; }
+
+  .pp-end-text {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+
+  .pp-closing {
+    max-width: 38rem;
+    font-family: var(--font-heading);
+    font-size: clamp(1.25rem, 2.6vw, 1.625rem);
+    line-height: 1.4;
+  }
+
+  .pp-closing-source {
+    font-size: 0.875rem;
+    opacity: 0.65;
+  }
+
+  .pp-end-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.75rem;
+    margin-top: 1rem;
+  }
+
+  .pp-end-links a {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .pp-end-links a:hover { border-color: currentColor; }
+  .pp-end .pp-back { margin-top: 1rem; }
+
+  @media (max-width: 720px) {
+    .pp-steps { grid-template-columns: minmax(0, 1fr); }
+    .pp-figures { grid-template-columns: minmax(0, 1fr); }
+    .pp-figures.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; }
+
+    .pp-hero.is-bleed {
+      min-height: 0;
+      /* The picture is a fixed 24rem tall here, so the fade ends in the plain canvas just before it does. */
+      background:
+        linear-gradient(180deg, transparent 5rem, var(--portfolio-canvas) 23rem),
+        var(--pp-hero) var(--pp-hero-at) top / auto 24rem no-repeat;
+      padding-top: 14rem;
+    }
+
+    .pp-hero.is-framed { padding-top: 6rem; }
+    .pp-hero.is-framed .pp-hero-inner:has(.pp-cover) { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

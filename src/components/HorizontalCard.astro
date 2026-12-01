@@ -2,12 +2,11 @@
 // linkLabel / linkLabelZh name the outbound button when it isn't a GitHub repository.
 // playUrl adds a "Play" button and jamUrl a "Jam entry" button next to the source link.
 // portfolioPdf links this project's pages from the portfolio PDF; portfolioPages is their range there.
-// pageUrl sends the card to the project's own page instead of opening its pop-up; playthrough says that page has a
-// playthrough video, which the button then names.
+// pageUrl is the project's own page, which the whole card opens; playthrough says that page has a playthrough video,
+// which the button then names.
 const { title, titleZh, img, coverPending, desc, descZh, url, playUrl, jamUrl, portfolioPdf, portfolioPages, badge, category, teamProject, tags, projectId, pageUrl, playthrough, linkLabel, linkLabelZh, target = "_blank" } = Astro.props;
 import { Image } from "astro:assets";
 import LocalizedText from "./LocalizedText.astro";
-import ProjectDetails from "./ProjectDetails.astro";
 import CoverPlaceholder from "./CoverPlaceholder.astro";
 const tag_url = (url ?? "").split("/").slice(0, -1).join("/") + "/tag";
 // Each label is a small tag in a pale wash of one muted colour (its tone): sage for a project of my own or the
@@ -33,11 +32,9 @@ const CardContent = projectId ? "div" : "a";
   data-reveal
   class="reveal-card card-press relative rounded-xl bg-base-100 transition-[transform,box-shadow] duration-100 ease-in-out"
 >
-  {projectId && (pageUrl ? <a href={pageUrl} class="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
+  {pageUrl && <a href={pageUrl} class="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
     <span class="sr-only"><LocalizedText en={`Open the ${title} project page`} zh={`打开 ${titleZh ?? title} 项目页面`} /></span>
-  </a> : <button type="button" class="absolute inset-0 rounded-xl cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4" data-project-open aria-haspopup="dialog" aria-controls={`project-details-${projectId}`}>
-    <span class="sr-only"><LocalizedText en={`View ${title} details`} zh={`查看 ${titleZh ?? title} 项目详情`} /></span>
-  </button>)}
+  </a>}
   <CardContent href={projectId ? undefined : url} target={projectId ? undefined : target}>
     <div class="hero-content flex-col md:flex-row">
       {
@@ -92,7 +89,6 @@ const CardContent = projectId ? "div" : "a";
       GitHub</>} <span aria-hidden="true">↗</span>
     </a>}
   </div>}
-  {projectId && !pageUrl && <ProjectDetails {projectId} {title} {titleZh} {desc} {descZh} {img} {coverPending} />}
 </div>
 
 <style>

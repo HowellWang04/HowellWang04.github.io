@@ -5,7 +5,7 @@ export type ProjectDetails = {
   team?: ProjectText;
   duration?: ProjectText;
   stack?: { name: string; use: ProjectText }[];
-  contributionGroups?: { title: ProjectText; tools: string; summary: ProjectText; details: ProjectText[] }[];
+  contributionGroups?: { title: ProjectText; tools: string; summary?: ProjectText; details: ProjectText[] }[];
   contributions?: ProjectText[];
   links?: { label: ProjectText; url: string }[];
   photos?: { src: string; alt: string; caption: ProjectText }[];
@@ -195,150 +195,60 @@ export const projectDetails: Record<string, ProjectDetails> = {
     duration: { en: "August 2026", zh: "2026 年 8 月" },
     contributionGroups: [
       {
-        title: { en: "Emotional Curve and Story", zh: "情绪曲线与故事" },
+        title: { en: "Follow Grandpa Up the Mountain", zh: "跟着外公上山" },
         tools: "Four levels · Diary · Camera · Scrapbook",
-        summary: {
-          en: "Designed a four level route from the factory gate to the ridge, with an emotional curve that moves from loss and curiosity through regret to quiet acceptance.",
-          zh: "设计了从厂门到山脊的四个关卡，情绪曲线从失落与好奇出发，经过遗憾，最后落在平静的接受。",
-        },
-        details: [
-          {
-            en: "At the factory gate the player reads the diary, takes a photo and cuts the chain. Room 207 holds the mountain map, the lower station has the old cableway to fix and ride, and at the upper station the last diary entry reveals that the two workers never made the trip.",
-            zh: "在厂门，玩家阅读日记、拍下照片并剪断铁链。207 宿舍里藏着上山的地图，下站要修好老索道并乘坐上山。到了上站，最后一篇日记揭示两位工人始终没有成行。",
-          },
-          {
-            en: "In Room 207 the diary tells the player what to look for, and light leads the eye from the doorway to the drawer.",
-            zh: "在 207 宿舍，日记告诉玩家要找什么，光线把视线从门口引向抽屉。",
-          },
-          {
-            en: "The first three levels take place in daylight. Night falls during the cableway ride, and the plant below is completely unlit. The orange sand haze is removed, a low moon lights the cableway towers, the plant buildings and the dormitory through cold fog, and the final photo frames the dark plant under the night sky.",
-            zh: "前三关都在白天进行。夜幕在乘坐索道的途中降临，山下的厂区一盏灯也没有。橙色的沙尘被去掉，低垂的月亮透过冷雾照亮索道塔、厂房和宿舍楼，最后一张照片拍下夜空下漆黑的厂区。",
-          },
-        ],
+        // The emotional curve on the page tells this part, so it has no paragraphs of its own.
+        details: [],
       },
       {
-        title: { en: "Capture Hub", zh: "拍照中枢" },
-        tools: "Unity 6 · CameraStateMachine · EchoTargetDetector",
+        title: { en: "Shoot What Grandpa Saw", zh: "拍下外公看过的地方" },
+        tools: "Unity 6 · CameraStateMachine · EchoTargetDetector · EchoNoteReveal",
         summary: {
-          en: "Made photography the way the player learns the story. When the camera points at an Echo, a trace of grandpa's time, the frame turns yellow, and the saved photo records it.",
-          zh: "让拍照成为玩家了解故事的方式。镜头对准回响，也就是外公那个年代留下的痕迹时，取景框会变黄，保存的照片会记录下这次发现。",
+          en: "Wired the camera into the story. Point it at an Echo, a trace of grandpa's time, and the frame turns yellow; the photo is stamped ECHO, and in the scrapbook it brings a handwritten note.",
+          zh: "把拍照系统接进叙事。镜头对准回响，也就是外公那个年代留下的痕迹时，取景框会变黄；照片盖上 ECHO 印章，放进手账后会带出一张手写便签。",
         },
-        details: [
-          {
-            en: "A state machine moves the camera through Disabled, Active, Capturing and Reviewing and blocks illegal jumps. The shutter works in fullscreen only. The target is locked on the shutter press, then a coroutine hides the HUD, fires the flash, captures, and saves the Echo.",
-            zh: "状态机让相机在 Disabled、Active、Capturing、Reviewing 四个状态之间切换，并阻止非法跳转。只有全屏模式下才能按快门。按下快门时锁定目标，随后协程隐藏 HUD、触发闪光、截取画面并保存回响。",
-          },
-          {
-            en: "While the camera is active, the detector checks every frame that the target sits near the center and is large enough, within distance, stand point and focal length limits. An occlusion check uses a center ray plus 3 of 4 inner samples, and Echoes that require focus also check the blur circle.",
-            zh: "相机处于 Active 状态时，检测器每帧检查目标是否位于画面中央且足够大，并满足距离、站位和焦距限制。遮挡检测使用中心射线加四个内部采样点中的三个，需要对焦的回响还会检查弥散圆。",
-          },
-          {
-            en: "Picking up grandpa's diary is what turns Echoes on. Tools found by inspecting, such as the lock pick and bolt cutter, open ways forward without the camera. Main story Echoes are photographed to continue, and optional Echoes add context.",
-            zh: "拾起外公的日记后回响才会开启。通过检视找到的工具，例如开锁工具和断线钳，不用相机也能打开前路。主线回响需要拍下才能继续，可选回响则补充背景。",
-          },
-        ],
+        // The page shows this part in clips; the full breakdown is in the portfolio PDF.
+        details: [],
       },
       {
-        title: { en: "Scripts and Persistence", zh: "脚本与存档" },
+        title: { en: "Make the Scrapbook Yours", zh: "把手账变成你的" },
         tools: "ScrapBookCanvas · JSON · persistentDataPath",
         summary: {
           en: "Built the album and scrapbook that carry each photo forward. Echo photos get a warm frame in the album, and in the scrapbook their text becomes a handwritten note taped to the photo.",
           zh: "实现了承接每张照片的相册与手账。回响照片在相册里带有暖色边框，到了手账里，它的文字会变成贴在照片上的手写便签。",
         },
-        details: [
-          {
-            en: "Every photo is saved as a PNG, and a right click sends it from the album to the scrapbook. There the player drags, rotates and resizes photos, stickers and text, and the layout is saved between sessions.",
-            zh: "每张照片保存为 PNG，右键即可从相册送入手账。玩家在手账里拖动、旋转和缩放照片、贴纸与文字，布局会在两次游玩之间保留。",
-          },
-          {
-            en: "Captured photos, Echo texts, registered scrapbook photos, the canvas layout and discovered Echoes are kept in separate files under Application.persistentDataPath, so a photograph keeps its discovery state and handwritten note when the player returns. Grandpa's diary pages are pure data loaded from a JSON file.",
-            zh: "拍摄的照片、回响文字、已登记的手账照片、画布布局和已发现的回响分别保存在 Application.persistentDataPath 下的独立文件里，玩家回来时照片仍保有发现状态和手写便签。外公的日记页是纯数据，从 JSON 文件加载。",
-          },
-        ],
+        // The page shows this part in clips; the full breakdown is in the portfolio PDF.
+        details: [],
       },
       {
-        title: { en: "Terrain Workflow", zh: "地形工作流" },
+        title: { en: "Walk Real Mountains", zh: "走进真实的山" },
         tools: "USGS 1 m DEM · Poisson solver · MapMagic 2",
         summary: {
-          en: "Turned a real 1 m elevation survey of Nevada's Sheep Range into the game's enclosed valley, a stand-in for the bare stone ridges of Shitanjing.",
-          zh: "把内华达州 Sheep Range 的 1 米实测高程数据做成游戏里的封闭山谷，用来代替石炭井光秃的石山。",
+          en: "Turned a real 1 m elevation survey of Nevada's Sheep Range into the game's enclosed valley, to recreate the feel of Shitanjing's bare stone ridges.",
+          zh: "把内华达州 Sheep Range 的 1 米实测高程数据做成游戏里的封闭山谷，营造出石炭井裸露石山的感觉。",
         },
-        details: [
-          {
-            en: "Shitanjing only has 30 m data, which looks blurry to the player, while Sheep Range has the same bare rock, a similar 700 m rise and a 1 m survey. A single block did not fit the map, so I ringed a flatter plant site with three real survey pieces as high ground and joined them with the Poisson solver from Gradient Terrain Authoring (Guérin et al. 2022).",
-            zh: "石炭井只有 30 米精度的数据，玩家看起来会很模糊，而 Sheep Range 有同样裸露的岩石、相近的 700 米落差和 1 米精度的实测数据。单块数据放不进地图，于是用三块真实测绘地形作为高地围住较平坦的厂区，再用 Gradient Terrain Authoring（Guérin 等，2022）中的 Poisson 求解器把它们接合起来。",
-          },
-          {
-            en: "MapMagic 2 spreads the solved heights over 36 tiles with LOD, and slope rules pick sand or rock. One-shot editor scripts back up the scene, write only the tiles that changed, and match tile edges before saving.",
-            zh: "MapMagic 2 把求解后的高度铺到 36 个带 LOD 的地块上，并按坡度规则选择沙或岩石。一次性的编辑器脚本先备份场景，只写入发生变化的地块，对齐地块边缘后再保存。",
-          },
-          {
-            en: "Verification reads all 58 terrains back and compares them with the solver's result. Where pinned survey edges left visible straight creases across the hillside, a second Poisson pass spreads each bend over 60 to 100 m and leaves roads and the factory untouched.",
-            zh: "验证环节把全部 58 块地形读回，与求解器的结果比对。固定为实测高度的边缘会在山坡上留下明显的直线折痕，第二遍 Poisson 求解把每处转折摊开到 60 至 100 米，道路和厂区保持不动。",
-          },
-        ],
+        // The page shows this part in clips; the full breakdown is in the portfolio PDF.
+        details: [],
       },
       {
-        title: { en: "Group Photograph", zh: "合影" },
+        title: { en: "Stand Where They Stood", zh: "站在他们站过的地方" },
         tools: "Unity · Claude Code · Codex MCP",
         summary: {
           en: "One gate, two eras. A staged photograph gives the player a viewpoint to find again.",
           zh: "同一座大门，两个年代。一张摆拍的合影，给玩家留下一个要重新找到的视角。",
         },
-        details: [
-          {
-            en: "The protagonist carries one old photo of twelve new workers at the plant gate on 3 October 1980. Its background is the game's own gate, rendered in Unity and set back to 1980 with fresh paint and a red banner.",
-            zh: "主角随身带着一张老照片，是 1980 年 10 月 3 日十二位新工人在厂区大门前的合影。它的背景就是游戏里的大门，在 Unity 中渲染，并用新刷的油漆和红色横幅还原到 1980 年。",
-          },
-          {
-            en: "Claude cannot generate images, so it cannot draw people or faces. Instead it wrote the prompt and called OpenAI's GPT image model through the Codex MCP, which added only the workers.",
-            zh: "Claude 不能生成图像，画不了人物和面孔。所以由它撰写提示词，通过 Codex MCP 调用 OpenAI 的 GPT 图像模型，只添加工人。",
-          },
-          {
-            en: "A script then cut the people out and placed them back onto the untouched render, and a second script aged it into a black and white print. That print is the exact image the player finds in the game.",
-            zh: "随后一个脚本把人物抠出来放回未改动的渲染图，另一个脚本把它做旧成黑白照片。这张照片就是玩家在游戏里找到的那一张。",
-          },
-        ],
+        // The page shows this part in clips; the full breakdown is in the portfolio PDF.
+        details: [],
       },
       {
-        title: { en: "Newspaper Print", zh: "报纸印刷" },
+        title: { en: "Step Out of the Newspaper", zh: "从报纸里走进厂区" },
         tools: "HDRP · HLSL",
         summary: {
           en: "The menu photograph uses the actual plant view and carries the player from newsprint into the scene.",
           zh: "菜单上的照片用的是真实的厂区视角，把玩家从报纸带进场景。",
         },
-        details: [
-          {
-            en: "For the newspaper, a pass films the plant every frame after color grading. A shader turns the color into gray ink, raises the contrast, makes the ink light and uneven, and lays it over an AI generated newsprint texture.",
-            zh: "报纸照片由一个 Pass 在调色之后逐帧拍摄厂区。着色器把颜色转成灰色油墨，提高对比度，让墨色变浅且不均匀，再叠在 AI 生成的新闻纸纹理上。",
-          },
-          {
-            en: "The shader also holds a halftone dot grid adapted from Daniel Ilett's Halftone Shader Graph (MIT), which I converted from a URP Shader Graph into a fullscreen HLSL shader for HDRP. The dots surface faintly in the opening transition, when Start New Game zooms the photo to fill the screen.",
-            zh: "着色器里还有一套半调网点，改写自 Daniel Ilett 的 Halftone Shader Graph（MIT），我把它从 URP Shader Graph 转成了 HDRP 的全屏 HLSL 着色器。网点只在开场转场中隐约出现，也就是点击 Start New Game 后照片放大到铺满屏幕的时候。",
-          },
-        ],
-      },
-      {
-        title: { en: "Playtest and Iteration", zh: "试玩与迭代" },
-        tools: "3 players · UI · Level design · Onboarding",
-        summary: {
-          en: "Invited three players from different backgrounds, grouped their feedback by design area, and iterated on the interface, the ridge photo and the onboarding.",
-          zh: "邀请三位背景不同的玩家试玩，按设计领域整理反馈，并针对界面、山脊照片和新手引导逐项迭代。",
-        },
-        details: [
-          {
-            en: "Player A pointed out that the tabs on the left of the Player Panel did not look like tabs, because the whole panel was one color tone. Each of the four tabs became an index tab with its own muted color, and the open tab sticks out further than the others.",
-            zh: "玩家 A 指出玩家面板左侧的标签看起来不像标签，因为整个面板只有一种色调。四个标签各自改成带有柔和颜色的索引标签，当前打开的标签比其他的更突出。",
-          },
-          {
-            en: "At the ridge, Player B took the photo as soon as the frame turned yellow, and the old mine tower blocked part of the plant. The Echo check still passed because the tower did not count as an obstacle. I moved the tower west of the station and the photo spot to the east railing, so the dormitory and the flagpole are in view.",
-            zh: "在山脊上，玩家 B 在取景框一变黄时就按下快门，老矿塔挡住了一部分厂区。由于矿塔不算遮挡物，回响检测仍然通过。我把矿塔移到车站西侧，把拍摄点移到东侧栏杆，让宿舍楼和旗杆都进入画面。",
-          },
-          {
-            en: "Player C found the guidance in the first level too rough, since it unlocked too many things at once. Tabs now open one at a time, in the order the first level teaches them, each with its own task hint. A planned per level Echo counter was dropped at the design stage, and each Echo photo goes into the scrapbook with the protagonist's note to Grandpa instead.",
-            zh: "玩家 C 觉得第一关的引导太粗糙，一次解锁的东西太多。现在标签按第一关教学的顺序逐个开启，每个都有自己的任务提示。原计划的每关回响计数器在设计阶段就被放弃，每张回响照片改为带着主角写给外公的便签进入手账。",
-          },
-        ],
+        // The page shows this part in clips; the full breakdown is in the portfolio PDF.
+        details: [],
       },
     ],
     links: [
