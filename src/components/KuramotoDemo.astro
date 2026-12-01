@@ -52,7 +52,7 @@ import LocalizedText from "./LocalizedText.astro";
           <output data-out="sync">0.50</output>
         </span>
         <input type="range" min="0" max="0.5" step="0.01" value="0.5" data-in="sync" />
-        <span class="kd-hint"><LocalizedText en="Start Sync sends 0.5, Stop Sync sends 0" zh="开始同步发 0.5，停止同步发 0" /></span>
+        <span class="kd-hint"><LocalizedText en="Sent to the ESP32 over Wi-Fi (UDP): Start Sync sends 0.5, Stop Sync sends 0" zh="经 Wi-Fi 以 UDP 发给 ESP32：开始同步发 0.5，停止同步发 0" /></span>
       </label>
 
       <div class="kd-flow">
@@ -69,7 +69,7 @@ import LocalizedText from "./LocalizedText.astro";
             <span class="kd-hint"><LocalizedText en="Full within 120 cm, none beyond 220 cm" zh="120 cm 以内为 1，220 cm 以外为 0" /></span>
           </div>
           <div class="kd-source">
-            <span class="kd-control-head"><LocalizedText en="Light sensor" zh="光照传感器" /></span>
+            <span class="kd-control-head"><LocalizedText en="Light sensor: visitor's light" zh="光照传感器：参与者带来的光" /></span>
             <button type="button" class="kd-button kd-torch" aria-pressed="false" data-in="flashlight"><LocalizedText en="Flashlight" zh="手电筒" /></button>
             <span class="kd-amount"><span class="kd-amount-label"><LocalizedText en="Reading" zh="读数" /></span><span class="kd-meter"><span data-out-bar="light"></span></span><output data-out="light">0.00</output></span>
             <span class="kd-hint"><LocalizedText en="A bright light reads 1" zh="强光照射时为 1" /></span>
@@ -136,6 +136,10 @@ import LocalizedText from "./LocalizedText.astro";
   const MAX_DISRUPTION = 0.7;
 
   const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  // The ESP32 works in 32-bit floats. The disturbance and the visible count are rounded to them as the firmware
+  // rounds them, so a fading disturbance stops hiding a firefly when it does there, about 20 s after it ends (in
+  // the browser's 64-bit numbers the last trace would keep one hidden for twice as long).
+  const f32 = Math.fround;
   const randomBetween = ([min, max]: number[]) => min + Math.random() * (max - min);
 
   type Fly = { pos: number; dir: number; nextTurn: number; phase: number; drift: number };
@@ -198,9 +202,9 @@ import LocalizedText from "./LocalizedText.astro";
       const light = flashlight ? 1 : 0;
       const target = clamp01(Math.max(radar, light) + Math.min(radar, light) * 0.5);
       const rate = target > disturbance ? RISE_RATE : RECOVERY_RATE;
-      disturbance = clamp01(disturbance + (target - disturbance) * clamp01(rate * dt));
+      disturbance = f32(clamp01(f32(disturbance + f32(f32(target - disturbance) * f32(clamp01(rate * dt))))));
       // loop(): the effect changes speed, coupling and phase disruption
-      const effect = Math.pow(disturbance, EXPONENT);
+      const effect = f32(Math.pow(disturbance, EXPONENT));
       const speed = BASE_SPEED + effect * MAX_SPEED_INCREASE;
       const K = syncCurrent * (1 - effect * MAX_COUPLING_REDUCTION);
       const syncOff = clamp01(1 - syncCurrent / SYNC_ON);
@@ -224,7 +228,7 @@ import LocalizedText from "./LocalizedText.astro";
       }
 
       // renderAllSwarms: fewer and dimmer fireflies as the effect rises
-      const active = Math.max(1, Math.trunc(COUNT - effect * MAX_REMOVED));
+      const active = Math.max(1, Math.trunc(f32(COUNT - f32(effect * MAX_REMOVED))));
       state = { radar, light, effect, K, D, active, brightness: 1 - effect * MAX_BRIGHTNESS_REDUCTION };
 
       // the timeline's sample: how bright each firefly shows, 0 for a hidden one
