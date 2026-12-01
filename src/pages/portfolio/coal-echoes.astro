@@ -77,6 +77,9 @@ const curvePath = points
     return `C${bx + (x - ax) / 6} ${by + (y - ay) / 6} ${x - (dx - bx) / 6} ${y - (dy - by) / 6} ${x} ${y}`;
   })
   .join(" ");
+// A peak stands higher than every stop beside it (a smaller level is higher on the band).
+const isPeak = (index: number) =>
+  [curve[index - 1], curve[index + 1]].every((next) => !next || next.level > curve[index].level);
 
 // The two kinds of Echo under the capture clips, drawn as two ink stamps like the game's ECHO stamp, each with one
 // line on what that kind does for the story and for exploring.
@@ -122,9 +125,19 @@ const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?:
       },
       {
         note: true, wide: true,
-        step: { en: "Careful! Some Echoes need the camera set right", zh: "注意！有些回响要调好相机参数" },
-        src: "", en: "", zh: "",
-        clip: { src: clip("echo-camera-settings"), en: "Some Echoes only count once the camera is set right. The map in the drawer needs the focus pulled onto its pencil lines, and the night view from the ridge needs a wide lens.", zh: "有些回响要把相机调对才算数。抽屉里的地图要把焦点对到铅笔线上，山脊上的夜景要用广角镜头。" },
+        step: { en: "Careful! Some Echoes need extra camera tuning", zh: "注意！有些回响需要额外调试相机参数" },
+        src: asset("echo-camera-settings"), en: "", zh: "",
+        clip: { src: clip("echo-camera-settings"), en: "", zh: "" },
+      },
+    ],
+  },
+  {
+    sticker: "sticker-CablewayBucket",
+    pdf: "17",
+    figures: [
+      {
+        src: asset("camera-tweak"), en: "", zh: "", wide: true,
+        clip: { src: clip("camera-tweak"), scrub: true, en: "", zh: "" },
       },
     ],
   },
@@ -293,14 +306,16 @@ const sections = [
                   </div>
                   <ol>
                     {curve.map((stop, stopIndex) => (
-                      <li style={`--i: ${stopIndex + 1}; --row: ${stopIndex + 4}`}>
+                      <li style={`--i: ${stopIndex + 1}; --row: ${stopIndex + 4}; --level: ${stop.level}`}>
                         <span class="ce-curve-stage"><LocalizedText {...stop.stage} /></span>
                         {hasFile(stop.clip)
                           ? <video class="ce-curve-photo ce-clip" src={stop.clip} poster={stop.src} muted loop playsinline preload="none" data-clip aria-label={stop.stage.en}></video>
                           : <img class="ce-curve-photo" src={stop.src} alt="" loading="lazy" />}
                         <!-- The stop's dot on the curve. Pointing at it enlarges the picture above it. -->
-                        <span class="ce-curve-dot" style={`--level: ${stop.level}`} aria-hidden="true"></span>
-                        <div class="ce-curve-text">
+                        <span class="ce-curve-dot" aria-hidden="true"></span>
+                        <!-- The feeling sits by its dot: above a peak, where the line falls away on both sides, and below
+                             any other dot, so the line never runs through the words. -->
+                        <div class:list={["ce-curve-text", isPeak(stopIndex) && "is-above"]}>
                           <span class="ce-curve-stage is-inline"><LocalizedText {...stop.stage} /></span>
                           <h3 class="ce-curve-mood"><LocalizedText {...stop.mood} /></h3>
                         </div>
@@ -974,7 +989,7 @@ const sections = [
     container-type: inline-size;
     /* How tall the curve's band is and the gap above it; the dots are placed from the same two numbers. */
     --band-height: 6.5rem;
-    --band-top: 1rem;
+    --band-top: 2.5rem;
   }
 
   .ce-curve-grid ol,
@@ -1014,10 +1029,13 @@ const sections = [
   .ce-curve-grid li:first-child .ce-curve-photo { transform-origin: left bottom; }
   .ce-curve-grid li:last-child .ce-curve-photo { transform-origin: right bottom; }
 
-  /* Pointing at a stop's dot enlarges its picture or clip over its neighbours. */
-  .ce-curve-grid li:has(.ce-curve-dot:hover) .ce-curve-photo {
-    z-index: 3;
-    scale: 2;
+  /* Pointing at a stop's dot enlarges its picture or clip over its neighbours. Only with a mouse: a tap on a phone
+     leaves the dot counted as hovered, so the halo and the enlarged picture would stay after the finger lifts. */
+  @media (hover: hover) {
+    .ce-curve-grid li:has(.ce-curve-dot:hover) .ce-curve-photo {
+      z-index: 3;
+      scale: 2;
+    }
   }
 
   .ce-curve-band {
@@ -1056,7 +1074,6 @@ const sections = [
     translate: 0 -50%;
     border-radius: 50%;
     background: var(--ce-curve);
-    cursor: zoom-in;
   }
 
   /* A wider ring around the dot that also counts as pointing at it, so it is easy to land on. */
@@ -1067,10 +1084,13 @@ const sections = [
     border-radius: 50%;
   }
 
-  /* Under the pointer the dot swells inside a soft halo of its own colour. */
-  .ce-curve-dot:hover {
-    scale: 1.4;
-    box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--ce-curve) 28%, transparent);
+  /* Under the mouse the dot swells inside a soft halo of its own colour. */
+  @media (hover: hover) {
+    .ce-curve-dot { cursor: zoom-in; }
+    .ce-curve-dot:hover {
+      scale: 1.4;
+      box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--ce-curve) 28%, transparent);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1078,14 +1098,22 @@ const sections = [
     .ce-curve-photo { transition: scale 320ms cubic-bezier(0.2, 1, 0.3, 1); }
   }
 
+  /* In the band's row, just under its dot, or just over it for a peak; the band's top gap leaves room for the
+     highest feeling above its dot. */
   .ce-curve-text {
-    grid-row: 4;
+    grid-row: 3;
     grid-column: var(--i);
-    margin-inline: 0.25rem;
+    align-self: start;
+    margin: calc(var(--band-top) + var(--band-height) * var(--level) / 100 + 0.9rem) 0.25rem 0;
     font-size: 0.875rem;
     line-height: 1.5;
-    /* Centred in its column, so each feeling sits right under its dot. */
+    /* Centred in its column, so each feeling sits right by its dot. */
     text-align: center;
+  }
+
+  .ce-curve-text.is-above {
+    margin-top: calc(var(--band-top) + var(--band-height) * var(--level) / 100 - 0.9rem);
+    translate: 0 -100%;
   }
 
   /* One line each: the longest, "Closeness, then resolve", is 23 letters of a typewriter face (0.6em apiece), so
@@ -1157,7 +1185,8 @@ const sections = [
   .ce-figures.is-flow > .ce-figure:first-child::after { display: none; }
   .ce-figures.is-flow > .ce-figure:first-child .ce-taped::after {
     top: 50%;
-    left: calc(100% + (var(--ce-arrow-gap) - 2.4rem) / 2);
+    /* From the picture's edge, past the print's 0.7rem border, to the middle of the gap. */
+    left: calc(100% + 0.7rem + (var(--ce-arrow-gap) - 2.4rem) / 2);
     translate: 0 -50%;
   }
 
@@ -1187,6 +1216,71 @@ const sections = [
     font-size: 0.95rem;
     line-height: 1.55;
     opacity: 0.8;
+  }
+
+  /* ── Each step as a print stuck in the scrapbook: the clip on a white border, one strip of tape across the top of
+     the print, and the number, name and a handwritten line on the border under the picture. The prints lean a little,
+     each the other way from the one before. ── */
+
+  .ce-figures.is-flow > .ce-figure {
+    --ce-print: #fffdf8;
+    display: flex;
+    flex-direction: column;
+    padding: 0.7rem 0.7rem 1rem;
+    background: var(--ce-print);
+    border: 1px solid color-mix(in srgb, var(--ink-line) 16%, transparent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 16px -8px rgb(0 0 0 / 0.3);
+    rotate: -0.8deg;
+  }
+
+  .ce-figures.is-flow > .ce-figure:nth-child(even) { rotate: 0.7deg; }
+  /* A print across the card leans less, as the same angle lifts its far corners much more. */
+  .ce-figures.is-flow > .ce-figure.is-wide { rotate: -0.3deg; }
+
+  :global(html[data-theme="dark"]) .ce-figures.is-flow > .ce-figure {
+    --ce-print: color-mix(in oklch, var(--paper) 86%, white);
+  }
+
+  /* The tape holds the print, not the picture on it. */
+  .ce-figures.is-flow .ce-taped::before { display: none; }
+
+  .ce-figures.is-flow > .ce-figure::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: -0.75rem;
+    left: 50%;
+    width: 5.5rem;
+    height: 1.5rem;
+    translate: -50% 0;
+    rotate: 2deg;
+    background: var(--ce-tape) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .ce-figures.is-flow .ce-taped > .ce-clip,
+  .ce-figures.is-flow .ce-taped > img {
+    border-width: 1px;
+    border-radius: 0.125rem;
+  }
+
+  /* Under the picture: the number and name, then the line about it, both in the handwriting. */
+  .ce-figures.is-flow .ce-step {
+    order: 1;
+    margin: 0.85rem 0.2rem 0;
+    font-family: var(--font-hand);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .ce-figures.is-flow figcaption {
+    order: 2;
+    margin: 0.3rem 0.2rem 0;
+    font-family: var(--font-hand);
+    font-size: 1.3rem;
+    line-height: 1.3;
+    opacity: 0.85;
   }
 
   /* ── Night: the moon over the ridges, with stars above. ── */
@@ -1265,7 +1359,8 @@ const sections = [
     .ce-curve-grid { margin-inline: 0; --band-height: 4.5rem; --band-top: 0.75rem; }
     .ce-curve-photo { width: calc(100% - 0.4rem); margin-inline: 0.2rem; }
     .ce-curve-band { margin-bottom: 1rem; }
-    .ce-curve-text { grid-row: var(--row); grid-column: 1 / -1; margin: 0 0 1rem; text-align: left; }
+    .ce-curve-text,
+    .ce-curve-text.is-above { grid-row: var(--row); grid-column: 1 / -1; margin: 0 0 1rem; translate: none; text-align: left; }
     .ce-curve-mood { font-size: 1rem; }
     .ce-figures { grid-template-columns: minmax(0, 1fr); }
     .ce-watermark { display: none; }
