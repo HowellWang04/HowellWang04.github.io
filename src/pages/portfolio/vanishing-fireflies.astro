@@ -86,6 +86,9 @@ const chapters: { id: string; kicker: Text; title: Text; summary: Text; pdf: str
   },
 ];
 
+// The firmware files the live Kuramoto model is ported from, linked under its description.
+const firmwareFiles = ["FireflySwarm.cpp", "Firefly.cpp", "fireflies_main.ino"];
+
 // The PDF's other spreads, which the video doesn't show: what this page leaves to the PDF.
 const pdfPages = [
   { page: "3", title: t("Inspiration & Design Intent", "灵感与设计意图") },
@@ -196,7 +199,13 @@ const links = [
           {chapter.demo && (
             <div class="vf-demo">
               <h3 class="vf-demo-title"><LocalizedText en="Try it: Kuramoto synchronization" zh="试一试：藏本同步" /></h3>
-              <p class="vf-demo-text"><LocalizedText en="The ESP32's own update, running live: 8 fireflies on one 60-LED strip, each lit for 0.7 s of every 2.1 s. Turn the coupling up to pull them into step, then bring a visitor closer or switch on a flashlight to break it apart." zh="和 ESP32 上同一套更新，实时运行：一条 60 颗 LED 的灯带上有 8 只萤火虫，每 2.1 秒亮 0.7 秒。调高耦合把它们拉到同一个节奏，再让参与者走近或打开手电筒，把同步打散。" /></p>
+              <p class="vf-demo-text"><LocalizedText en="Built from the project's firmware source code, with the same formula and parameters, running live in the browser: 8 fireflies on one 60-LED strip, each lit for 0.7 s of every 2.1 s. Turn the coupling up to pull them into step, then bring a visitor closer or switch on a flashlight to break it apart." zh="根据项目的固件源代码实现，公式和参数都和装置一致，在浏览器里实时运行：一条 60 颗 LED 的灯带上有 8 只萤火虫，每 2.1 秒亮 0.7 秒。调高耦合把它们拉到同一个节奏，再让参与者走近或打开手电筒，把同步打散。" /></p>
+              <p class="vf-demo-source">
+                <LocalizedText en="Source code:" zh="源代码：" />
+                {firmwareFiles.map((file) => (
+                  <a href={`${project.url}/blob/main/firmware/fireflies_main/${file}`} target="_blank" rel="noopener noreferrer" class="vf-link">{file} <span aria-hidden="true">↗</span></a>
+                ))}
+              </p>
               <KuramotoDemo />
             </div>
           )}
@@ -696,6 +705,17 @@ const links = [
     line-height: 1.65;
     opacity: 0.85;
   }
+
+  .vf-demo-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .vf-demo-source .vf-link { font-family: var(--font-heading); }
 
   .vf-pdf-link {
     display: inline-block;
