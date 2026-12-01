@@ -229,6 +229,20 @@ const chapters: Chapter[] = [
 // The project video on YouTube, as its embed address. Its chapters are set in the YouTube description.
 const projectVideo = "https://www.youtube-nocookie.com/embed/HEk0hj9KDo0";
 
+// The same chapters as the YouTube description, each with a frame from it. A click plays the video from there.
+const videoChapters = [
+  { start: 0, caption: t("Opening: when the night is no longer dark, can fireflies still find their light?", "开场：当夜晚不再黑暗，萤火虫还能找到自己的光吗？") },
+  { start: 11, caption: t("Light simulation: WS2812B LEDs flicker, gather and fade like fireflies", "灯光模拟：WS2812B 灯珠像萤火虫一样闪烁、聚集、消失") },
+  { start: 23, caption: t("Distance detection: the mmWave radar reads how close a visitor is", "距离检测：毫米波雷达读出参与者离得多近") },
+  { start: 54, caption: t("Ambient light: the light sensor reads brightness, and bright light raises disturbance", "环境光检测：光照传感器读取亮度，强光会提高扰动") },
+  { start: 83, caption: t("In the room: a visitor approaches, then a flashlight turns on", "现场体验：有人靠近，然后打开手电筒") },
+  { start: 102, caption: t("Closing: when fireflies have to be recreated with artificial light, what are we losing?", "结尾：当萤火虫只能靠人造光重现，我们失去了什么？") },
+].map((chapter, index) => ({
+  ...chapter,
+  src: asset(`video-chapter-${index + 1}`),
+  time: `${Math.floor(chapter.start / 60)}:${String(chapter.start % 60).padStart(2, "0")}`,
+}));
+
 // The parts of the page the top bar jumps to: the video, the installation photos, then one per chapter.
 const sections = [
   { id: "video", ...t("Video", "视频") },
@@ -279,6 +293,19 @@ const links = [
             </button>
           </vf-video>
         </div>
+        <ol class="vf-video-chapters">
+          {videoChapters.map((chapter) => (
+            <li>
+              <button type="button" class="vf-video-chapter" data-start={chapter.start}>
+                <img src={chapter.src} alt="" loading="lazy" />
+                <span class="vf-video-caption">
+                  <span class="vf-video-time">{chapter.time}</span>
+                  <LocalizedText {...chapter.caption} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section id="installation" class="vf-installation" data-reveal>
@@ -480,23 +507,40 @@ const links = [
 </BaseLayout>
 
 <script>
-  // The YouTube player loads only when the poster is clicked, so the page doesn't load it up front.
+  // The YouTube player loads only when the poster or a chapter is clicked, so the page doesn't load it up front.
+  // A chapter (re)starts the player at its time and scrolls the player into view.
   class FirefliesVideo extends HTMLElement {
     connectedCallback() {
+      this.querySelector("button")?.addEventListener("click", () => this.play(0), { once: true });
+    }
+
+    play(start: number) {
       const src = this.dataset.src;
-      const poster = this.querySelector("button");
-      if (!src || !poster) return;
-      poster.addEventListener("click", () => {
-        const player = document.createElement("iframe");
-        player.src = `${src}?autoplay=1`;
+      if (!src) return;
+      let player = this.querySelector("iframe");
+      if (!player) {
+        player = document.createElement("iframe");
         player.title = "Vanishing Fireflies project video";
         player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
         player.allowFullscreen = true;
-        poster.replaceWith(player);
-      }, { once: true });
+        this.replaceChildren(player);
+      }
+      player.src = `${src}?autoplay=1&start=${start}`;
     }
   }
   if (!customElements.get("vf-video")) customElements.define("vf-video", FirefliesVideo);
+
+  // Pages swap in place (view transitions), so the chapter buttons are wired on every astro:page-load.
+  document.addEventListener("astro:page-load", () => {
+    const video = document.querySelector<FirefliesVideo>("vf-video");
+    if (!video) return;
+    document.querySelectorAll<HTMLButtonElement>(".vf-video-chapter").forEach((chapter) => {
+      chapter.addEventListener("click", () => {
+        video.play(Number(chapter.dataset.start));
+        video.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  });
 </script>
 
 <style>
@@ -736,6 +780,66 @@ const links = [
     letter-spacing: 0.04em;
     color: #f3ead0;
     text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+  }
+
+  /* The chapters under the video: a frame each in its gold line, a small centred caption under it, and thin
+     corner marks around the pair, like viewfinder brackets. */
+  .vf-video-chapters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-top: 1.75rem;
+  }
+
+  .vf-video-chapter {
+    --mark: color-mix(in oklab, oklch(var(--a)) 55%, transparent);
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0.6rem 0.6rem 0.9rem;
+    text-align: center;
+    cursor: pointer;
+    background:
+      linear-gradient(var(--mark), var(--mark)) left top / 0.9rem 1.5px,
+      linear-gradient(var(--mark), var(--mark)) left top / 1.5px 0.9rem,
+      linear-gradient(var(--mark), var(--mark)) right top / 0.9rem 1.5px,
+      linear-gradient(var(--mark), var(--mark)) right top / 1.5px 0.9rem,
+      linear-gradient(var(--mark), var(--mark)) left bottom / 0.9rem 1.5px,
+      linear-gradient(var(--mark), var(--mark)) left bottom / 1.5px 0.9rem,
+      linear-gradient(var(--mark), var(--mark)) right bottom / 0.9rem 1.5px,
+      linear-gradient(var(--mark), var(--mark)) right bottom / 1.5px 0.9rem;
+    background-repeat: no-repeat;
+  }
+
+  .vf-video-chapter > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.25rem;
+    box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 0.45);
+    transition: filter 200ms ease, border-color 200ms ease;
+  }
+
+  .vf-video-chapter:hover > img {
+    filter: brightness(1.3);
+    border-color: oklch(var(--a));
+  }
+
+  .vf-video-caption {
+    display: block;
+    margin-top: 0.7rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: color-mix(in oklab, currentColor 72%, transparent);
+  }
+
+  .vf-video-time {
+    margin-right: 0.4em;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--vf-glow);
   }
 
   /* ── Installation: the two photos from the cover of the PDF. ── */
@@ -1180,6 +1284,7 @@ const links = [
   }
 
   @media (max-width: 720px) {
+    .vf-video-chapters,
     .vf-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vf-figures,
     .vf-charts,
