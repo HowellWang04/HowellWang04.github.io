@@ -3,7 +3,8 @@
 // fireflies_main.ino (github.com/HowellWang04/Vanishing-Fireflies). One interactive swarm of 8 fireflies on a 60-LED
 // strip. The coupling slider is the sync value Unity sends; the distance slider and the flashlight stand in for the
 // radar and the light sensor, whose readings the firmware turns into one smoothed disturbance.
-// The strip shows the LEDs as the installation lights them. The circle shows each firefly's phase, the lit part of the
+// The strip shows the LEDs as the installation lights them. The timeline under it gives each firefly a row and draws
+// every flash of the last 10 seconds, so flashes in step line up in columns. The circle shows each firefly's phase, the lit part of the
 // cycle as an arc, and the mean of the visible ones as an arrow whose length is the order parameter r (1 when all flash
 // together); its caption says so, since the length is easy to miss.
 import LocalizedText from "./LocalizedText.astro";
@@ -14,10 +15,27 @@ import LocalizedText from "./LocalizedText.astro";
     <canvas data-strip aria-label="60-LED strip with 8 simulated fireflies"></canvas>
   </div>
 
+  <figure class="kd-timeline">
+    <div class="kd-axis" aria-hidden="true">
+      <LocalizedText en="10 s ago" zh="10 秒前" />
+      <LocalizedText en="now" zh="现在" />
+    </div>
+    <canvas data-timeline aria-label="Flashes of each firefly over the last 10 seconds"></canvas>
+    <figcaption><LocalizedText en="Flash timeline. Each row is a firefly; a bar touching the line on the right is lit now. In step, the flashes line up in columns; scattered, they fall out of line." zh="闪烁时间线。每行是一只萤火虫，碰到右边那条竖线的亮条就是此刻正亮着的。同步时亮条上下对齐成一列一列，打散后就错开了。" /></figcaption>
+  </figure>
+
   <div class="kd-body">
     <figure class="kd-circle">
       <canvas data-circle aria-label="Phase of each firefly"></canvas>
-      <figcaption><LocalizedText en="Each dot is a firefly's phase, going round once per flash; a ring is one hidden by the disturbance. The arc is the lit part of the cycle. The arrow points to the mean phase, and its length is the sync r: it reaches the circle when all flash together and shrinks to the centre when they scatter." zh="每个点是一只萤火虫的相位，每闪一次转一圈；空心圈是被扰动藏起来的萤火虫。弧线是亮灯的那段周期。箭头指向平均相位，长度就是同步度 r：全部同步时伸到圆周，完全散开时缩回圆心。" /></figcaption>
+      <!-- A legend, one key per mark, instead of a paragraph under the circle. -->
+      <figcaption>
+        <ul class="kd-legend">
+          <li><span class="kd-key is-dot" aria-hidden="true"></span><LocalizedText en="A firefly's phase, once round per flash" zh="一只萤火虫的相位，每闪一次转一圈" /></li>
+          <li><span class="kd-key is-ring" aria-hidden="true"></span><LocalizedText en="Hidden by the disturbance" zh="被扰动藏起来的萤火虫" /></li>
+          <li><span class="kd-key is-arc" aria-hidden="true"></span><LocalizedText en="The lit part of the cycle" zh="亮灯的那段周期" /></li>
+          <li><span class="kd-key is-arrow" aria-hidden="true"></span><LocalizedText en="Mean phase; its length is the sync r, full at the circle" zh="平均相位，长度就是同步度 r，伸到圆周即完全同步" /></li>
+        </ul>
+      </figcaption>
     </figure>
 
     <div class="kd-panel">
@@ -97,6 +115,10 @@ import LocalizedText from "./LocalizedText.astro";
     return Math.max(0, 1 - 4 * x * x);
   };
 
+  // The timeline keeps one sample of every firefly's brightness per frame of 1/30 s, for 10 s.
+  const SAMPLE = 1 / 30;
+  const HISTORY = 10 / SAMPLE;
+
   // FastLED's CHSV(72, 190, v): a warm yellow-green.
   const LED_RGB = "226, 233, 120";
 
@@ -106,6 +128,7 @@ import LocalizedText from "./LocalizedText.astro";
 
     const strip = root.querySelector<HTMLCanvasElement>("[data-strip]")!;
     const circle = root.querySelector<HTMLCanvasElement>("[data-circle]")!;
+    const timeline = root.querySelector<HTMLCanvasElement>("[data-timeline]")!;
     const input = (name: string) => root.querySelector<HTMLInputElement & HTMLButtonElement>(`[data-in="${name}"]`)!;
     const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
     const bar = (name: string) => root.querySelector<HTMLElement>(`[data-out-bar="${name}"]`)!;
@@ -117,6 +140,8 @@ import LocalizedText from "./LocalizedText.astro";
     let disturbance = 0;
     let clock = 0; // ms, as millis()
     let flies: Fly[] = [];
+    let history: number[][] = [];
+    let sinceSample = 0;
 
     // FireflySwarm.cpp swarmInit: random place, direction and phase; drift spread evenly from -1 to 1.
     const scatter = () => {
@@ -169,6 +194,14 @@ import LocalizedText from "./LocalizedText.astro";
       // renderAllSwarms: fewer and dimmer fireflies as the effect rises
       const active = Math.max(1, Math.trunc(COUNT - effect * MAX_REMOVED));
       state = { effect, K, D, active, brightness: 1 - effect * MAX_BRIGHTNESS_REDUCTION };
+
+      // the timeline's sample: how bright each firefly shows, 0 for a hidden one
+      sinceSample += dt;
+      while (sinceSample >= SAMPLE) {
+        sinceSample -= SAMPLE;
+        history.push(flies.map((fly, index) => (index < active ? flyBrightness(fly.phase) * state.brightness : 0)));
+        if (history.length > HISTORY) history.shift();
+      }
     }
 
     // ── Drawing ──
@@ -213,6 +246,40 @@ import LocalizedText from "./LocalizedText.astro";
         context.beginPath();
         context.arc(x, y, gap * 0.22, 0, Math.PI * 2);
         context.fill();
+      });
+    }
+
+    function drawTimeline() {
+      const { context, width, height } = fit(timeline);
+      context.clearRect(0, 0, width, height);
+      const row = height / COUNT;
+      // the now line, a little in from the right so its glow fits
+      const now = width - 8;
+      const column = now / HISTORY;
+      // a faint line along each row
+      context.fillStyle = "rgba(242, 220, 122, 0.1)";
+      for (let i = 0; i < COUNT; i++) context.fillRect(0, row * (i + 0.5), now, 1);
+      // newest at the now line, older to the left
+      history.forEach((sample, k) => {
+        const x = now - (history.length - k) * column;
+        sample.forEach((level, i) => {
+          if (level <= 0.02) return;
+          context.fillStyle = `rgba(${LED_RGB}, ${level})`;
+          context.fillRect(x, row * i + row * 0.28, column + 0.5, row * 0.44);
+        });
+      });
+      // the now line, and a glowing dot on it for each firefly lit at this moment, as on the strip above
+      context.fillStyle = "rgba(242, 220, 122, 0.7)";
+      context.fillRect(now - 1, 0, 2, height);
+      history.at(-1)?.forEach((level, i) => {
+        if (level <= 0.02) return;
+        const y = row * (i + 0.5);
+        const glow = context.createRadialGradient(now, y, 0, now, y, row * 0.9);
+        glow.addColorStop(0, `rgba(255, 252, 220, ${level})`);
+        glow.addColorStop(0.35, `rgba(${LED_RGB}, ${0.6 * level})`);
+        glow.addColorStop(1, `rgba(${LED_RGB}, 0)`);
+        context.fillStyle = glow;
+        context.fillRect(now - row, y - row, row * 2, row * 2);
       });
     }
 
@@ -281,6 +348,7 @@ import LocalizedText from "./LocalizedText.astro";
       const r = Math.hypot(sx, sy) / visible.length;
       const mean = (Math.atan2(sy, sx) / (2 * Math.PI) + 1) % 1;
       drawStrip();
+      drawTimeline();
       drawCircle(r, mean);
       out("r").textContent = r.toFixed(2);
       bar("r").style.width = `${r * 100}%`;
@@ -369,6 +437,25 @@ import LocalizedText from "./LocalizedText.astro";
     height: 3.25rem;
   }
 
+  .kd-timeline {
+    padding: 0.85rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--ink-line);
+  }
+
+  .kd-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .kd-timeline canvas {
+    display: block;
+    width: 100%;
+    height: 6.5rem;
+  }
+
   .kd-body {
     display: grid;
     grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
@@ -382,7 +469,7 @@ import LocalizedText from "./LocalizedText.astro";
     aspect-ratio: 1;
   }
 
-  .kd-circle figcaption,
+  .kd-timeline figcaption,
   .kd-hint {
     display: block;
     margin-top: 0.5rem;
@@ -391,7 +478,72 @@ import LocalizedText from "./LocalizedText.astro";
     opacity: 0.65;
   }
 
-  .kd-circle figcaption { text-align: center; }
+  /* ── The circle's legend: a small mark drawn like the one on the circle, then a few words. ── */
+
+  .kd-legend {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .kd-legend li {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    color: rgb(236 230 212 / 0.72);
+  }
+
+  .kd-key {
+    justify-self: center;
+    display: block;
+  }
+
+  .kd-key.is-dot,
+  .kd-key.is-ring {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+  }
+
+  .kd-key.is-dot {
+    background: #fff8c8;
+    box-shadow: 0 0 0.45rem rgb(226 233 120 / 0.7);
+  }
+
+  .kd-key.is-ring { border: 1.2px solid rgb(242 220 122 / 0.5); }
+
+  /* a quarter of a ring, like the lit arc */
+  .kd-key.is-arc {
+    width: 1rem;
+    height: 1rem;
+    border: 3px solid transparent;
+    border-top-color: rgb(242 220 122 / 0.6);
+    border-right-color: rgb(242 220 122 / 0.6);
+    border-radius: 999px;
+    rotate: -10deg;
+  }
+
+  /* a short line from a dot, like the mean-phase arrow */
+  .kd-key.is-arrow {
+    width: 1.1rem;
+    height: 2px;
+    background: rgb(242 220 122 / 0.9);
+    position: relative;
+  }
+
+  .kd-key.is-arrow::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(242 220 122 / 0.9);
+  }
 
   .kd-panel {
     display: grid;
