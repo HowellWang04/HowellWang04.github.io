@@ -17,7 +17,6 @@ import LocalizedText from "./LocalizedText.astro";
 
   <figure class="kd-timeline">
     <div class="kd-axis" aria-hidden="true">
-      <LocalizedText en="10 s ago" zh="10 秒前" />
       <LocalizedText en="now" zh="现在" />
     </div>
     <canvas data-timeline aria-label="Flashes of each firefly over the last 10 seconds"></canvas>
@@ -444,7 +443,7 @@ import LocalizedText from "./LocalizedText.astro";
 
   .kd-axis {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     margin-bottom: 0.35rem;
     font-size: 0.75rem;
     opacity: 0.6;
