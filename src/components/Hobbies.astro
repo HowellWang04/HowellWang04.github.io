@@ -116,6 +116,7 @@ const sides = [
          Playing a side swings the arm onto the record and spins it, its label showing the song's album cover. -->
     <article class="hobby-card paper record" data-reveal data-record>
       <h2 class="recipe-title record-title"><LocalizedText en="I Love Jazz" zh="喜欢听爵士乐" /></h2>
+      <div class="record-deck">
       <div class="turntable" aria-hidden="true">
         <span class="turntable-disc">
           <span class="turntable-shine"></span>
@@ -133,6 +134,16 @@ const sides = [
           <!-- The headshell: a trapezoid running on along the arm, narrow where it joins and wider at the stylus end. -->
           <path d="M15.99 88.16L16.48 97.22L10.1 96.72L12.01 87.84Z" />
         </svg>
+      </div>
+      <!-- The volume: a mixer fader on a strip of the same plinth beside the turntable, with a speaker under it. -->
+      <label class="record-volume">
+        <span class="sr-only"><LocalizedText en="Volume" zh="音量" /></span>
+        <input type="range" min="0" max="1" step="0.01" value="0.8" data-record-volume />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="record-volume-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+          <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+        </svg>
+      </label>
       </div>
       <ul class="record-sides">
         {sides.map(({ key, side, name, profile, profileCn, note, song, artZoom, netease, start, preview, previewStart, link, art }) => (
@@ -172,7 +183,16 @@ const sides = [
     record.dataset.bound = "true";
     const audio = record.querySelector<HTMLAudioElement>("[data-record-audio]")!;
     const arm = record.querySelector<SVGElement>(".turntable-arm")!;
+    const volume = record.querySelector<HTMLInputElement>("[data-record-volume]")!;
     let current: HTMLButtonElement | undefined;
+
+    // The fader sets the volume, and fills its groove up to the cap.
+    const setVolume = () => {
+      audio.volume = Number(volume.value);
+      volume.style.setProperty("--level", volume.value);
+    };
+    setVolume();
+    volume.addEventListener("input", setVolume);
 
     // Wikipedia is blocked in mainland China, so visitors in China's time zone get a Chinese page for each artist.
     const inChina = ["Asia/Shanghai", "Asia/Chongqing", "Asia/Harbin", "Asia/Urumqi", "PRC"]
@@ -573,6 +593,103 @@ const sides = [
 
   .record[data-playing] .turntable-arm {
     rotate: 25deg;
+  }
+
+  .record-deck {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  /* On phones the turntable and fader together are wider than the card, so both shrink a little. */
+  @media (max-width: 405px) {
+    .record-deck { zoom: 0.84; }
+  }
+
+  @media (max-width: 358px) {
+    .record-deck { zoom: 0.7; }
+  }
+
+  /* The volume fader: a narrow strip of plinth as tall as the turntable, a groove with tick marks either side, filled
+     in the accent colour up to the cap. The range runs bottom to top. */
+  .record-volume {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 2.6rem;
+    padding: 0.85rem 0 0.6rem;
+    border: 3px solid #2e2a27;
+    border-radius: 0.9rem;
+    background: #f2e6c9;
+    color: #2e2a27;
+  }
+
+  .record-volume input {
+    --cap: 0.8rem;
+    flex: 1;
+    min-height: 0;
+    width: 1.5rem;
+    margin: 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    appearance: none;
+    cursor: pointer;
+    /* Top to bottom: the filled part of the groove, the groove, and the ticks either side of it. The fill reaches the
+       middle of the cap, which travels half a cap in from each end. */
+    background:
+      linear-gradient(oklch(var(--a)), oklch(var(--a))) bottom / 4px calc(var(--cap) / 2 + var(--level, 0.8) * (100% - var(--cap))) no-repeat,
+      linear-gradient(#2e2a27, #2e2a27) center / 4px 100% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(46 42 39 / 45%) 0 1.5px, transparent 1.5px 0.6rem) left / 0.3rem 100% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(46 42 39 / 45%) 0 1.5px, transparent 1.5px 0.6rem) right / 0.3rem 100% no-repeat;
+    background-origin: content-box;
+  }
+
+  .record-volume input::-webkit-slider-runnable-track {
+    background: transparent;
+  }
+
+  .record-volume input::-moz-range-track {
+    background: transparent;
+  }
+
+  /* The cap: an ink block with a cream line across it, edged in cream so it stands off the groove. */
+  .record-volume input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.5rem;
+    height: var(--cap);
+    border-radius: 3px;
+    background: linear-gradient(#2e2a27 calc(50% - 1px), #f2e6c9 0 calc(50% + 1px), #2e2a27 0);
+    box-shadow: 0 0 0 2px #f2e6c9;
+  }
+
+  .record-volume input::-moz-range-thumb {
+    width: 1.5rem;
+    height: var(--cap);
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(#2e2a27 calc(50% - 1px), #f2e6c9 0 calc(50% + 1px), #2e2a27 0);
+    box-shadow: 0 0 0 2px #f2e6c9;
+  }
+
+  .record-volume input:focus-visible {
+    outline: 2px solid oklch(var(--a));
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .record-volume svg {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .record-volume-speaker {
+    fill: currentColor;
   }
 
   .record-sides {
