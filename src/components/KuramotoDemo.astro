@@ -4,8 +4,8 @@
 // strip. The coupling slider is the sync value Unity sends; the distance slider and the flashlight stand in for the
 // radar and the light sensor, whose readings the firmware turns into one smoothed disturbance.
 // The strip shows the LEDs as the installation lights them. The circle shows each firefly's phase, the lit part of the
-// cycle as an arc, and the mean of all phases as an arrow whose length is the order parameter r (1 when all flash
-// together).
+// cycle as an arc, and the mean of the visible ones as an arrow whose length is the order parameter r (1 when all flash
+// together); its caption says so, since the length is easy to miss.
 import LocalizedText from "./LocalizedText.astro";
 ---
 
@@ -17,7 +17,7 @@ import LocalizedText from "./LocalizedText.astro";
   <div class="kd-body">
     <figure class="kd-circle">
       <canvas data-circle aria-label="Phase of each firefly"></canvas>
-      <figcaption><LocalizedText en="Each dot is a firefly's phase. The arc is the lit part of the cycle; the arrow is the mean phase." zh="每个点是一只萤火虫的相位。弧线是亮灯的那段周期，箭头是所有相位的平均。" /></figcaption>
+      <figcaption><LocalizedText en="Each dot is a firefly's phase, going round once per flash; a ring is one hidden by the disturbance. The arc is the lit part of the cycle. The arrow points to the mean phase, and its length is the sync r: it reaches the circle when all flash together and shrinks to the centre when they scatter." zh="每个点是一只萤火虫的相位，每闪一次转一圈；空心圈是被扰动藏起来的萤火虫。弧线是亮灯的那段周期。箭头指向平均相位，长度就是同步度 r：全部同步时伸到圆周，完全散开时缩回圆心。" /></figcaption>
     </figure>
 
     <div class="kd-panel">
