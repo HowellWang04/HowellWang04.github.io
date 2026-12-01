@@ -214,8 +214,8 @@ export const projectDetails: Record<string, ProjectDetails> = {
         title: { en: "Make the Scrapbook Yours", zh: "把手账变成你的" },
         tools: "ScrapBookCanvas · JSON · persistentDataPath",
         summary: {
-          en: "Built the album and scrapbook that carry each photo forward. Echo photos get a warm frame in the album, and in the scrapbook their text becomes a handwritten note taped to the photo.",
-          zh: "实现了承接每张照片的相册与手账。回响照片在相册里带有暖色边框，到了手账里，它的文字会变成贴在照片上的手写便签。",
+          en: "Built the album and scrapbook that carry each photo forward. Every Echo photo comes with a handwritten note from the protagonist, and in the scrapbook you can rotate, resize and arrange photos, stickers and notes freely, across as many pages as you like.",
+          zh: "实现了承接每张照片的相册与手账。每张回响照片都附带一张主角的手写便签；在手账里，照片、贴纸和便签都能随意旋转、缩放、摆放，还可以新建更多页面继续拼贴。",
         },
         // The page shows this part in clips; the full breakdown is in the portfolio PDF.
         details: [],
