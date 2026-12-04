@@ -96,6 +96,66 @@ const echoTypes = [
   },
 ];
 
+// The AI workflow, the one part that is about how the game was made and is not in the PDF: the documents in the
+// game's repository drawn as a file tree, each row tagged by who it is written for and what it is for.
+// depth: how far in the row sits; folder: the name is a folder; kind: the tag beside it (see aiKinds).
+const aiWorkflow = {
+  title: { en: "AI Workflow", zh: "AI 工作流" },
+  summary: {
+    en: "I used Claude Code and Codex as development assistants, connected to the Unity Editor through MCP. The way I work with them combines the Elephant-Goldfish Model I learned in CS 639 at UW-Madison with a layer I worked out myself: a design document written for people, where every idea of mine goes first.",
+    zh: "开发时我用 Claude Code 和 Codex 做助手，它们通过 MCP 连到 Unity 编辑器。我的做法是把威斯康星大学麦迪逊分校 CS 639 课上学的大象金鱼模型，和我自己总结出来的一层结合起来：一份给人读的设计文档，我的想法全部先写在这里。",
+  },
+  tree: [
+    { depth: 0, name: "Coal Echoes/", folder: true },
+    { depth: 1, name: "Docs/", folder: true, text: { en: "The human interface. Every design of mine is written here first.", zh: "人类接口。我的设计全部先写在这里。" } },
+    { depth: 2, name: "design.md", kind: "people", text: { en: "What the player does, sees and feels, level by level. No script names, parameters or progress notes. If a sentence would have to change when the implementation changes, it does not belong here.", zh: "一关一关写玩家做什么、看到什么、感受到什么。不写脚本名、参数和进度。一句话如果换一种做法实现就得跟着改，它就不属于这里。" } },
+    { depth: 2, name: "script.md", kind: "people", text: { en: "The story scene by scene, from opening the game to the ending.", zh: "按场次写玩家从打开游戏到结尾经历的事情。" } },
+    { depth: 2, name: "game-text.md", kind: "people", text: { en: "Every line of in-game text in the order it appears.", zh: "按出现顺序汇总游戏里的全部文字。" } },
+    { depth: 2, name: "json-*.md", kind: "people", text: { en: "The words of grandpa's diary, the monologue, the hints and the cutscenes. The game's JSON is generated from these and never edited by hand.", zh: "外公日记、内心独白、任务提示和过场文字的正文。游戏用的 JSON 由它们生成，从不手改。" } },
+    { depth: 2, name: "Specs/", folder: true, kind: "spec", text: { en: "Checked against the design doc: what is built, what is not, and what is still open.", zh: "对照设计文档，列出已实现、未实现和待确认的内容。" } },
+    { depth: 3, name: "Levels/", folder: true, kind: "spec", text: { en: "One per level.", zh: "每关一份。" } },
+    { depth: 3, name: "Systems/", folder: true, kind: "spec", text: { en: "One per system that spans levels.", zh: "跨关卡的系统各一份。" } },
+    { depth: 2, name: "ai-rules/", folder: true, kind: "ai", text: { en: "How each document above may be edited and what has to be synced after a change. Kept apart, so the documents I read carry no instructions for the AI.", zh: "上面每份文档该怎么改，改完要同步什么。单独放，我读的文档里不出现给 AI 的说明。" } },
+    { depth: 1, name: "AGENTS.md", kind: "ai", text: { en: "Working rules for the assistants and the index of every document.", zh: "给 AI 助手的工作规则，以及所有文档的入口。" } },
+    { depth: 1, name: "**/CLAUDE.md", kind: "ai", text: { en: "A note in each module folder: what is there, how it connects, what to watch for.", zh: "每个模块目录里的说明：里面有什么、和哪里相连、要注意什么。" } },
+  ] as { depth: number; name: string; folder?: boolean; kind?: "people" | "spec" | "ai"; text?: { en: string; zh: string } }[],
+  notes: [
+    {
+      en: "From the Elephant-Goldfish Model: an assistant starts every session remembering nothing, so everything it needs is written into the repository, as specs and as a note in each module folder. Progress lives there too, not in one tool's memory, and the work carries on whichever assistant I open.",
+      zh: "来自大象金鱼模型的部分：AI 每次开新会话什么都不记得，所以它需要知道的东西都写进仓库，也就是 Spec 和每个模块目录里的说明。进度也记在仓库里，不依赖某个工具自己的记忆，换哪个助手都能接着做。",
+    },
+    {
+      en: "My own layer: the design document. It takes my ideas directly, in words a person can read. When the design changes I change this document first; the assistants read it, then bring the specs and the code in line. Play testing and the final look are my call.",
+      zh: "我自己加的一层：设计文档。它直接对接我的想法，用人能读懂的话写。设计要迭代时我先改这份文档，AI 读了它，再去同步 Spec 和代码。试玩和最终效果由我来确认。",
+    },
+  ],
+};
+
+const aiKinds = {
+  people: { en: "For people", zh: "给人读" },
+  spec: { en: "Spec", zh: "Spec" },
+  ai: { en: "For the AI", zh: "给 AI" },
+};
+
+// The lines of the tree beside each row, one per level above it: "pipe" carries a branch past the row, "tee" and
+// "end" join the row to its branch (end for the last one in its folder), "blank" is an empty step.
+const aiTree = aiWorkflow.tree.map((row, index, rows) => {
+  // Whether a later row sits at this level before the tree climbs back above it.
+  const continues = (level: number) => {
+    for (const next of rows.slice(index + 1)) {
+      if (next.depth < level) return false;
+      if (next.depth === level) return true;
+    }
+    return false;
+  };
+  const guides = Array.from({ length: row.depth }, (_, step) => {
+    const level = step + 1;
+    if (level === row.depth) return continues(level) ? "tee" : "end";
+    return continues(level) ? "pipe" : "blank";
+  });
+  return { ...row, guides };
+});
+
 // One entry per contribution group, in the same order: the sticker beside its heading, its clips and the PDF pages
 // that break it down. The page shows how each part plays; how it was made stays in the PDF, so the two do not repeat.
 // Clips sit two to a row, or across the card when wide.
@@ -190,10 +250,11 @@ const links = [
   ...(details.links ?? []),
 ];
 
-// The parts of the page the top bar jumps to: the video, then one per chapter.
+// The parts of the page the top bar jumps to: the video, then one per chapter, then the AI workflow.
 const sections = [
   { id: "playthrough", en: "Full playthrough", zh: "完整游玩" },
   ...details.contributionGroups.map((group, index) => ({ id: `part-${index + 1}`, ...group.title })),
+  { id: "ai-workflow", ...aiWorkflow.title },
 ];
 ---
 
@@ -350,6 +411,29 @@ const sections = [
           </section>
         );
       })}
+
+      <section id="ai-workflow" class="ce-chapter paper" data-reveal>
+        <header class="ce-chapter-head">
+          <img class="ce-sticker is-stamp" src={asset("deco/stamp-PlantSeal")} alt="" aria-hidden="true" />
+          <h2 class="ce-chapter-title"><LocalizedText {...aiWorkflow.title} /></h2>
+        </header>
+        <p class="ce-summary"><LocalizedText {...aiWorkflow.summary} /></p>
+        <ul class="ce-tree">
+          {aiTree.map((row) => (
+            <li class:list={["ce-tree-row", row.kind && `is-${row.kind}`]} style={`--depth: ${row.depth}`}>
+              {row.guides.map((guide) => <span class:list={["ce-tree-guide", `is-${guide}`]} aria-hidden="true"></span>)}
+              <div class="ce-tree-body">
+                <span class:list={["ce-tree-name", row.folder && "is-folder"]}>{row.name}</span>
+                {row.kind && <span class="ce-tree-kind"><LocalizedText {...aiKinds[row.kind]} /></span>}
+                {row.text && <p class:list={["ce-tree-text", !row.kind && "is-plain"]}><LocalizedText {...row.text} /></p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <ul class="ce-ai-notes">
+          {aiWorkflow.notes.map((note) => <li><LocalizedText {...note} /></li>)}
+        </ul>
+      </section>
     </div>
 
     <footer class="ce-night">
@@ -1352,7 +1436,106 @@ const sections = [
 
   .ce-night .ce-back { margin-top: 1rem; }
 
+  /* ── The AI workflow: the documents as a file tree, each tagged by who it is for, then two margin notes. ── */
+
+  .ce-tree {
+    --ce-tree-step: 1.5rem;
+    --ce-tree-line: color-mix(in srgb, var(--ink-line) 38%, transparent);
+    --ce-tree-blue: #34587a;
+    margin-top: 2.25rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+
+  :global(html[data-theme="dark"]) .ce-tree { --ce-tree-blue: #8fb3d6; }
+
+  /* A row is its guide lines, then the name and what the file is for. The guides stretch the full height of the
+     row and the rows touch, so the branch lines run unbroken down the tree. */
+  .ce-tree-row { display: flex; }
+  .ce-tree-row.is-people { --kind: oklch(var(--a)); }
+  .ce-tree-row.is-spec { --kind: var(--ce-tree-blue); }
+  .ce-tree-row.is-ai { --kind: color-mix(in srgb, var(--ink-line) 62%, transparent); }
+
+  .ce-tree-guide {
+    position: relative;
+    flex: none;
+    width: var(--ce-tree-step);
+  }
+
+  /* The upright stroke of a branch, and the short stroke that reaches across to the name. */
+  .ce-tree-guide.is-pipe::before,
+  .ce-tree-guide.is-tee::before,
+  .ce-tree-guide.is-end::before {
+    content: "";
+    position: absolute;
+    left: 0.55rem;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px solid var(--ce-tree-line);
+  }
+
+  .ce-tree-guide.is-end::before { bottom: auto; height: 1.15rem; }
+
+  .ce-tree-guide.is-tee::after,
+  .ce-tree-guide.is-end::after {
+    content: "";
+    position: absolute;
+    left: 0.55rem;
+    right: 0.2rem;
+    top: 1.15rem;
+    border-top: 1.5px solid var(--ce-tree-line);
+  }
+
+  /* The names share one column, whatever their depth, then the tags, so every description starts on the same line. */
+  .ce-tree-body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: calc(11.5rem - var(--depth) * var(--ce-tree-step)) 6.25rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 1rem;
+    padding-block: 0.4rem;
+  }
+
+  .ce-tree-text.is-plain { grid-column: 2 / -1; font-weight: 600; }
+
+  .ce-tree-name {
+    font-family: var(--font-heading);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ce-tree-name.is-folder { font-weight: 700; }
+
+  .ce-tree-kind {
+    justify-self: start;
+    margin-top: 0.15rem;
+    padding: 0 0.45rem;
+    border: 1.5px solid var(--kind);
+    border-radius: 0.3rem;
+    color: var(--kind);
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .ce-ai-notes {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 2.25rem;
+    padding-left: 1.25rem;
+    border-left: 8px solid oklch(var(--a));
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
   @media (max-width: 720px) {
+    .ce-tree-body { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; }
+    .ce-tree-text,
+    .ce-tree-text.is-plain { grid-column: 1 / -1; }
     /* The pictures and the curve keep their five columns; the stage names move into the text, which runs full width. */
     .ce-curve-stage { display: none; }
     .ce-curve-stage.is-inline { display: block; margin: 0 0 0.15rem; }
