@@ -102,8 +102,8 @@ const echoTypes = [
 const aiWorkflow = {
   title: { en: "AI Workflow", zh: "AI 工作流" },
   summary: {
-    en: "I used Claude Code and Codex as development assistants, connected to the Unity Editor through MCP. The way I work with them combines the Elephant-Goldfish Model I learned in CS 639 at UW-Madison with a layer I worked out myself: a design document written for people, where every idea of mine goes first.",
-    zh: "开发时我用 Claude Code 和 Codex 做助手，它们通过 MCP 连到 Unity 编辑器。我的做法是把威斯康星大学麦迪逊分校 CS 639 课上学的大象金鱼模型，和我自己总结出来的一层结合起来：一份给人读的设计文档，我的想法全部先写在这里。",
+    en: "I study computer science, so I run my work with AI the way I would run a software project: written specs, one source for every piece of content, and rules kept on record. I used Claude Code and Codex as development assistants, connected to the Unity Editor through MCP. The method combines the Elephant-Goldfish Model I learned in CS 639 at UW-Madison with a layer I worked out myself: a design document written for people, where every idea of mine goes first.",
+    zh: "我是计算机专业的学生，所以用做软件工程的思路来管理 AI 工作流：书面的 Spec、每份内容只有一个来源、规则都写下来。开发时我用 Claude Code 和 Codex 做助手，它们通过 MCP 连到 Unity 编辑器。这套做法把威斯康星大学麦迪逊分校 CS 639 课上学的大象金鱼模型，和我自己总结出来的一层结合起来：一份给人读的设计文档，我的想法全部先写在这里。",
   },
   tree: [
     { depth: 0, name: "Coal Echoes/", folder: true },
@@ -119,6 +119,16 @@ const aiWorkflow = {
     { depth: 1, name: "AGENTS.md", kind: "ai", text: { en: "Working rules for the assistants and the index of every document.", zh: "给 AI 助手的工作规则，以及所有文档的入口。" } },
     { depth: 1, name: "**/CLAUDE.md", kind: "ai", text: { en: "A note in each module folder: what is there, how it connects, what to watch for.", zh: "每个模块目录里的说明：里面有什么、和哪里相连、要注意什么。" } },
   ] as { depth: number; name: string; folder?: boolean; kind?: "people" | "spec" | "ai"; text?: { en: string; zh: string } }[],
+  // How one piece of game text gets from the document I edit into the game, with grandpa's diary as the example.
+  pipe: {
+    title: { en: "From my words to the game", zh: "从我写的字到游戏里" },
+    steps: [
+      { name: "json-grandpa-diary.md", text: { en: "I edit the diary here. The file holds only the words.", zh: "我在这里改日记。文件里只有正文。" } },
+      { name: "grandpa-diary-content.json", text: { en: "The assistant reads the rule file and writes the JSON again from the document. There is no converter script, and the JSON is never edited by hand.", zh: "AI 读规则文件，照着文档重新写出 JSON。没有转换脚本，JSON 也从不手改。" } },
+      { name: "TextAsset", text: { en: "Unity imports the JSON as a text asset, and the scene holds a reference to it.", zh: "Unity 把 JSON 导入成文本资源，场景里保存对它的引用。" } },
+      { name: "JsonUtility.FromJson", text: { en: "At run time my C# code parses it into serializable classes and lays the pages out in the diary.", zh: "运行时我的 C# 代码把它解析成可序列化的类，再排进日记页面。" } },
+    ],
+  },
   notes: [
     {
       en: "From the Elephant-Goldfish Model: an assistant starts every session remembering nothing, so everything it needs is written into the repository, as specs and as a note in each module folder. Progress lives there too, not in one tool's memory, and the work carries on whichever assistant I open.",
@@ -430,6 +440,15 @@ const sections = [
             </li>
           ))}
         </ul>
+        <h3 class="ce-pipe-title"><LocalizedText {...aiWorkflow.pipe.title} /></h3>
+        <ol class="ce-pipe">
+          {aiWorkflow.pipe.steps.map((step) => (
+            <li>
+              <span class="ce-pipe-name">{step.name}</span>
+              <p><LocalizedText {...step.text} /></p>
+            </li>
+          ))}
+        </ol>
         <ul class="ce-ai-notes">
           {aiWorkflow.notes.map((note) => <li><LocalizedText {...note} /></li>)}
         </ul>
@@ -862,6 +881,7 @@ const sections = [
   }
 
   .ce-video-frame :global(ce-video) {
+    border-width: var(--ink-edge);
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: #000;
@@ -903,7 +923,7 @@ const sections = [
     place-items: center;
     width: 4.5rem;
     height: 4.5rem;
-    border: 1.5px solid #1c1b1a;
+    border: var(--ink-edge) solid #1c1b1a;
     border-radius: 999px;
     background: #fcf8ec;
     box-shadow: 3px 3px 0 #1c1b1a;
@@ -1522,6 +1542,54 @@ const sections = [
     white-space: nowrap;
   }
 
+  /* One piece of text on its way into the game: four slips in a row, an arrow from each to the next. */
+  .ce-pipe-title {
+    margin-top: 2.25rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .ce-pipe {
+    --ce-pipe-gap: 2rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ce-pipe-gap);
+    margin-top: 1rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .ce-pipe > li {
+    position: relative;
+    padding: 0.75rem 0.85rem 0.85rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.5rem;
+  }
+
+  .ce-pipe > li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: var(--ce-pipe-gap);
+    translate: 0 -50%;
+    color: oklch(var(--a));
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .ce-pipe-name {
+    display: block;
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-line) 22%, transparent);
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
   .ce-ai-notes {
     display: grid;
     gap: 0.75rem;
@@ -1534,6 +1602,8 @@ const sections = [
 
   @media (max-width: 720px) {
     .ce-tree-body { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; }
+    .ce-pipe { grid-template-columns: minmax(0, 1fr); }
+    .ce-pipe > li:not(:last-child)::after { content: "↓"; left: 0; top: 100%; width: 100%; height: var(--ce-pipe-gap); line-height: var(--ce-pipe-gap); translate: none; }
     .ce-tree-text,
     .ce-tree-text.is-plain { grid-column: 1 / -1; }
     /* The pictures and the curve keep their five columns; the stage names move into the text, which runs full width. */

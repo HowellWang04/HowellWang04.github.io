@@ -86,7 +86,9 @@ html.lenis {
 html[data-theme="portfolio-light"] {
     --portfolio-canvas: #F6F0E1;
     --portfolio-hairline: #E4DAC4;
-    --ink-line: #1C1B1A;
+    /* A dark umber, the ink of the text warmed toward the rust accent, so the thick line sits in the paper
+       instead of standing off it as pure black would. */
+    --ink-line: #4B3A31;
 }
 
 html[data-theme="dark"] {
@@ -101,14 +103,16 @@ html[data-theme="dark"] {
 }
 
 /* Cards: the ink line around a flat fill, with a hard shadow in the same ink off the lower right edge, like a
-   block print. A card that can be clicked sinks into its shadow on hover (.card-press, or the card's own rule). */
+   block print. A card that can be clicked sinks into its shadow on hover (.card-press, or the card's own rule).
+   The line around anything that casts this shadow is --ink-edge, as thick as the tags on huxx.me. */
 html {
+    --ink-edge: 3px;
     --ink-shadow: 4px 4px 0 var(--ink-line);
     --ink-shadow-pressed: 2px 2px 0 var(--ink-line);
 }
 
 :is(.reveal-card, .card):not(.paper) {
-    border: 1.5px solid var(--ink-line);
+    border: var(--ink-edge) solid var(--ink-line);
     box-shadow: var(--ink-shadow);
 }
 
@@ -137,7 +141,7 @@ html[data-theme="dark"] {
 }
 
 .paper {
-    border: 1.5px solid var(--ink-line);
+    border: var(--ink-edge) solid var(--ink-line);
     border-radius: 0.75rem;
     box-shadow: var(--ink-shadow);
     background: var(--paper);
