@@ -199,6 +199,15 @@ const {
     if (element) revealInOrder([element]);
   });
 
+  // A page swapped in by view transitions is parsed in a detached document, and a <video> or <audio> with a src
+  // gives up on its source there. It stays that way once it is in the page, so play() fails until a reload of the
+  // whole page. load() makes it look for its source again; with preload="none" that fetches nothing yet.
+  document.addEventListener("astro:after-swap", () => {
+    document.querySelectorAll<HTMLMediaElement>("video[src], audio[src]").forEach((media) => {
+      if (media.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) media.load();
+    });
+  });
+
   setupReveal();
   document.addEventListener("astro:page-load", setupReveal);
   document.addEventListener("astro:before-swap", () => {
