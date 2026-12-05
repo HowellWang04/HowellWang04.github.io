@@ -80,13 +80,31 @@ const sides = [
     </span>
   </div>
 
-  <!-- Said by me, in a speech bubble. -->
-  <p class="hobby-bubble" data-reveal>
-    <LocalizedText
-      en="Just like with games, when I love something I want to know more about it. I took MUSIC 7, a jazz course at Penn State, because I love listening to jazz, and NUTR SCI 132 at UW–Madison because I like researching nutritious food. Both taught me a lot, and helped me understand what I love."
-      zh="和游戏一样，对喜欢的东西，我总想了解得更多。因为喜欢听爵士乐，我在 Penn State 选了爵士乐赏析课 MUSIC 7；因为喜欢研究营养丰富的饮食，我在 UW–Madison 选了 NUTR SCI 132。这些课都让我学到了更多知识，也更了解自己热爱的东西。"
-    />
-  </p>
+  <!-- Said by me: my monogram with a speech bubble beside it. The opening line is set large, the two courses are
+       stubs (a stamped course code, the school, and why I took it), and the closing line sits under them. -->
+  <div class="hobby-say" data-reveal>
+    <span class="hobby-face font-heading" aria-hidden="true">GW</span>
+    <div class="hobby-bubble">
+      <p class="hobby-lead font-heading">
+        <LocalizedText en="Just like with games, when I love something I want to know more about it." zh="和游戏一样，对喜欢的东西，我总想了解得更多。" />
+      </p>
+      <ul class="hobby-courses">
+        <li>
+          <span class="course-code font-heading">MUSIC 7</span>
+          <span class="course-school">Penn State</span>
+          <span class="course-why"><LocalizedText en="because I love listening to jazz" zh="因为喜欢听爵士乐" /></span>
+        </li>
+        <li>
+          <span class="course-code font-heading">NUTR SCI 132</span>
+          <span class="course-school">UW–Madison</span>
+          <span class="course-why"><LocalizedText en="because I like researching nutritious food" zh="因为喜欢研究营养丰富的饮食" /></span>
+        </li>
+      </ul>
+      <p class="hobby-close">
+        <LocalizedText en="Both taught me a lot, and helped me understand what I love." zh="这些课都让我学到了更多知识，也更了解自己热爱的东西。" />
+      </p>
+    </div>
+  </div>
 
   <div class="hobby-grid">
     <!-- An index card from a recipe box: ruled lines, a red rule under the title, and the steps as the method. -->
@@ -310,30 +328,109 @@ const sides = [
     .record { grid-area: record; }
   }
 
-  .hobby-bubble {
-    position: relative;
-    max-width: 36rem;
+  .hobby-say {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.1rem;
+    max-width: 40rem;
     margin: 0 0.5rem 2.75rem;
-    padding: 0.75rem 1.1rem;
-    border: 1.5px solid var(--ink-line);
-    border-radius: 0.75rem;
-    background: oklch(var(--b1));
-    font-size: 0.95rem;
-    line-height: 1.75;
   }
 
-  /* The tail: a small square turned on its corner, half tucked under the bubble's bottom edge near the left. */
+  /* The header's monogram badge, as the speaker. */
+  .hobby-face {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    margin-top: 0.35rem;
+    border-radius: 9999px;
+    border: var(--ink-edge) solid var(--ink-line);
+    background: oklch(var(--p));
+    color: oklch(var(--pc));
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    padding-top: 0.12em;
+  }
+
+  .hobby-bubble {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 1rem 1.25rem 1.1rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.9rem;
+    background: oklch(var(--b1));
+    box-shadow: var(--ink-shadow);
+  }
+
+  /* The tail: a small square turned on its corner and centred on the inside of the bubble's left line, level with
+     the badge. Only its outer half is kept, cut straight down that line, so its two strokes end flush against the
+     bubble's own and its fill covers the stretch of line between them. */
   .hobby-bubble::before {
     content: "";
     position: absolute;
-    left: 1.5rem;
-    bottom: -0.4rem;
+    left: -0.375rem;
+    top: 1.3rem;
     width: 0.75rem;
     height: 0.75rem;
-    border-right: 1.5px solid var(--ink-line);
+    border-left: 1.5px solid var(--ink-line);
     border-bottom: 1.5px solid var(--ink-line);
     background: inherit;
     rotate: 45deg;
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+  }
+
+  .hobby-lead {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  /* One stub per course, between dashed rules like a tear-off slip. */
+  .hobby-courses {
+    margin: 0.85rem 0 0.75rem;
+    border-top: 1.5px dashed color-mix(in srgb, var(--ink-line) 45%, transparent);
+  }
+
+  .hobby-courses li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 0.7rem;
+    padding: 0.6rem 0;
+    border-bottom: 1.5px dashed color-mix(in srgb, var(--ink-line) 45%, transparent);
+    font-size: 0.95rem;
+  }
+
+  /* The course code, stamped a little crooked, one each way. */
+  .course-code {
+    padding: 0.1rem 0.5rem 0;
+    border: 1.5px solid currentColor;
+    border-radius: 0.3rem;
+    color: oklch(var(--a));
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    rotate: -2deg;
+  }
+
+  .hobby-courses li:nth-child(even) .course-code {
+    rotate: 1.5deg;
+  }
+
+  .course-school {
+    font-weight: 700;
+  }
+
+  .course-why {
+    opacity: 0.8;
+  }
+
+  .hobby-close {
+    font-size: 0.9rem;
+    opacity: 0.8;
   }
 
   /* Flat cards, like the game photos (the card itself is .paper in global.css). Hovering lifts a card a little: a slow

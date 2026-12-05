@@ -9,14 +9,20 @@ import PlacesGlobe from "../components/PlacesGlobe.astro";
 
 <BaseLayout title="About Me">
   <section>
-    <h1 class="text-3xl w-full font-bold font-heading mb-5" data-reveal><LocalizedText en="About Me" zh="关于我" /></h1>
+    <!-- Doodled like the page's other headings: the marker scribble, then a map pin. -->
+    <h1 class="text-3xl w-full font-bold font-heading mb-5" data-reveal>
+      <span class="doodle-heading">
+        <LocalizedText en="Places That Matter to Me" zh="对我重要的地方" />
+        <svg class="doodle-stroke" aria-hidden="true">
+          <path class="doodle-line" />
+          <g class="doodle-icon">
+            <path d="M24 30C24 30 13 19.5 13 12A11 11 0 0 1 35 12C35 19.5 24 30 24 30Z" />
+            <circle cx="24" cy="12" r="3.5" />
+          </g>
+        </svg>
+      </span>
+    </h1>
     <PlacesGlobe />
-    <p class="max-w-[38rem] text-lg leading-relaxed" data-reveal>
-      <LocalizedText
-        en="Hi, I'm Guanhao, a computer science student at UW–Madison. I make games, play games, cook, lift, and listen to jazz."
-        zh="你好，我是王冠豪，UW–Madison 计算机科学专业的学生。我做游戏、玩游戏、做饭、健身、听爵士乐。"
-      />
-    </p>
   </section>
 
   <section id="games" class="scroll-mt-20 pt-12">

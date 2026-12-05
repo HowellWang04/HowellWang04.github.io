@@ -72,6 +72,8 @@ const globeData = JSON.stringify({ rotate, land, pins: places.map(({ at }) => at
     <path class="globe-sphere" d={path({ type: "Sphere" })} data-globe-sphere />
     <path class="globe-graticule" d={path(geoGraticule10())} data-globe-graticule />
     <path class="globe-land" d={path(land as any)} data-globe-land />
+    <!-- The globe's outline, drawn over the land: land cut off at the horizon would otherwise break up the line. -->
+    <path class="globe-rim" d={path({ type: "Sphere" })} data-globe-rim />
     {places.map((place, index) => {
       const [x, y] = projection(place.at as [number, number])!;
       return (
@@ -112,6 +114,7 @@ const globeData = JSON.stringify({ rotate, land, pins: places.map(({ at }) => at
     const projection = geoOrthographic().rotate(data.rotate);
     const path = geoPath(projection).digits(1);
     const sphere = globe.querySelector("[data-globe-sphere]")!;
+    const rim = globe.querySelector("[data-globe-rim]")!;
     const lines = globe.querySelector("[data-globe-graticule]")!;
     const land = globe.querySelector("[data-globe-land]")!;
     const pins = [...globe.querySelectorAll<SVGGElement>("[data-pin]")];
@@ -130,7 +133,9 @@ const globeData = JSON.stringify({ rotate, land, pins: places.map(({ at }) => at
     const render = () => {
       frame = 0;
       projection.rotate(rotation);
-      sphere.setAttribute("d", path({ type: "Sphere" }) ?? "");
+      const outline = path({ type: "Sphere" }) ?? "";
+      sphere.setAttribute("d", outline);
+      rim.setAttribute("d", outline);
       lines.setAttribute("d", path(graticule) ?? "");
       land.setAttribute("d", path(data.land) ?? "");
       // Only pins on the side facing the viewer show.
@@ -278,6 +283,10 @@ const globeData = JSON.stringify({ rotate, land, pins: places.map(({ at }) => at
 
   .globe-sphere {
     fill: oklch(var(--b2));
+  }
+
+  .globe-rim {
+    fill: none;
     stroke: var(--ink-line);
     stroke-width: 1.5;
   }
@@ -374,7 +383,6 @@ const globeData = JSON.stringify({ rotate, land, pins: places.map(({ at }) => at
 
     .place-list {
       border-top: 0;
-      border-left: 1.5px solid var(--ink-line);
     }
   }
 
