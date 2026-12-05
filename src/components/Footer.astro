@@ -1,14 +1,157 @@
 ---
 import LocalizedText from "./LocalizedText.astro";
+import { pages } from "../data/navigation";
 const today = new Date();
 ---
 
-<footer class="footer footer-center block mb-5 pt-10">
-  <div class="pb-2">
-    &copy; {today.getFullYear()} Guanhao Wang
+<!-- Laid out like the footer on huxx.me: who I am on the left with a way to the about page, the pages and the
+     contact links on the right, the copyright underneath. Lines and words are in currentColor, so the project
+     pages that darken the footer (Coal Echoes, Vanishing Fireflies) only need to set its colour. -->
+<footer class="footer block px-6 pb-6 pt-12">
+  <div class="mx-auto flex w-full max-w-[66rem] flex-col items-start justify-between gap-10 lg:flex-row">
+    <div class="flex max-w-xl flex-col items-start gap-5 sm:flex-row sm:items-center">
+      <span class="footer-avatar font-heading" aria-hidden="true">GW</span>
+      <div class="flex flex-col items-start gap-4">
+        <div class="space-y-1">
+          <h3 class="font-heading text-3xl font-bold"><LocalizedText en="About Me" zh="关于我" /></h3>
+          <p class="footer-slogan text-base leading-relaxed">
+            <LocalizedText
+              en="A person with a deep passion for video games. My work is grounded in real places and stories, and in a quiet attention to the beauty of the world around us. Through interaction, exploration and play, I hope to build immersive experiences that leave every player with a memory worth keeping."
+              zh="一个对电子游戏怀有巨大热忱的人。我希望从真实的地方与故事出发，汲取现实世界的美与灵感，借助游戏的交互、探索与趣味，营造沉浸的体验，为每一位玩家留下一段难忘的记忆。"
+            />
+          </p>
+        </div>
+        <a href="/about" class="footer-more">
+          <LocalizedText en="Learn more" zh="了解更多" />
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="flex w-full flex-col lg:mt-6 lg:w-auto">
+      <nav class="grid grid-cols-2 gap-x-16 gap-y-4" aria-label="Pages">
+        {pages.map((page) => (
+          <a class="footer-link text-lg font-bold" href={page.href}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <LocalizedText en={page.en} zh={page.zh} />
+          </a>
+        ))}
+      </nav>
+      <div class="footer-rule mt-8 flex justify-end gap-4 pt-4">
+        <a href="mailto:gwang284@wisc.edu" class="footer-icon" aria-label="Email Guanhao Wang" title="Email">
+          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.103 0-2 .897-2 2v12c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V6c0-1.103-.897-2-2-2zm0 2v.511l-8 5.333-8-5.333V6h16zM4 18V8.916l8 5.333 8-5.333V18H4z"></path></svg>
+        </a>
+        <a href="https://github.com/HowellWang04" target="_blank" class="footer-icon" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.026 2c-5.509 0-9.974 4.465-9.974 9.974 0 4.406 2.857 8.145 6.821 9.465.499.09.679-.217.679-.481 0-.237-.008-.865-.011-1.696-2.775.602-3.361-1.338-3.361-1.338-.452-1.152-1.107-1.459-1.107-1.459-.905-.619.069-.605.069-.605 1.002.07 1.527 1.028 1.527 1.028.89 1.524 2.336 1.084 2.902.829.091-.645.351-1.085.635-1.334-2.214-.251-4.542-1.107-4.542-4.93 0-1.087.389-1.979 1.024-2.675-.101-.253-.446-1.268.099-2.64 0 0 .837-.269 2.742 1.021a9.582 9.582 0 0 1 2.496-.336 9.554 9.554 0 0 1 2.496.336c1.906-1.291 2.742-1.021 2.742-1.021.545 1.372.203 2.387.099 2.64.64.696 1.024 1.587 1.024 2.675 0 3.833-2.33 4.675-4.552 4.922.355.308.675.916.675 1.846 0 1.334-.012 2.41-.012 2.737 0 .267.178.577.687.479C19.146 20.115 22 16.379 22 11.974 22 6.465 17.535 2 12.026 2z"></path></svg>
+        </a>
+      </div>
+    </div>
   </div>
-  <div class="inline opacity-75">
+
+  <div class="footer-base mx-auto block mt-10 w-full max-w-[66rem] pt-5 text-center text-sm">
+    &copy; {today.getFullYear()} Guanhao Wang
+    <span class="mx-2" aria-hidden="true">·</span>
     <LocalizedText en="Built with" zh="基于" />
     <a href="https://astrofy-template.netlify.app/" target="_blank" class="font-bold">Astrofy</a>
   </div>
 </footer>
+
+<style>
+  .footer {
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  /* The header's monogram badge, at footer size. */
+  .footer-avatar {
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--ink-line);
+    background: oklch(var(--p));
+    color: oklch(var(--pc));
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1;
+    /* Capitals sit high in the font's box; nudge them onto the middle, as the header badge does. */
+    padding-top: 0.12em;
+  }
+
+  .footer-slogan {
+    opacity: 0.8;
+  }
+
+  /* An outlined pill in the footer's own colour; the arrow steps forward on hover. */
+  .footer-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 1.25rem;
+    border: 1.5px solid currentColor;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    transition: background-color 200ms ease;
+  }
+
+  .footer-more:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  .footer-more svg,
+  .footer-link svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 250ms ease, opacity 250ms ease, margin 250ms ease;
+  }
+
+  .footer-more:hover svg {
+    transform: translateX(3px);
+  }
+
+  /* A chevron slides in ahead of a page name on hover, as on huxx.me. */
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+  }
+
+  .footer-link svg {
+    opacity: 0;
+    margin-left: -1rem;
+  }
+
+  .footer-link:hover svg,
+  .footer-link:focus-visible svg {
+    opacity: 1;
+    margin-left: 0;
+    margin-right: 0.4rem;
+  }
+
+  .footer-rule {
+    border-top: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
+  }
+
+  .footer-icon svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+    transition: opacity 200ms ease;
+  }
+
+  .footer-icon:hover svg {
+    opacity: 0.7;
+  }
+
+  .footer-base {
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    opacity: 0.75;
+  }
+</style>
