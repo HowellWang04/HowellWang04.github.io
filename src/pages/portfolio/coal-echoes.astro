@@ -583,6 +583,21 @@ const sections = [
     --ce-night: #0d111b;
   }
 
+  /* Its own colour in place of the site's blue-grey: the red of the title logo. */
+  :global(.portfolio-canvas:has(.ce-page)) {
+    --p: 48.3% 0.152 26.5;
+    --pc: 97.9% 0.016 91.5;
+    --a: 48.3% 0.152 26.5;
+    --ac: 97.9% 0.016 91.5;
+  }
+
+  :global(html[data-theme="dark"] .portfolio-canvas:has(.ce-page)) {
+    --p: 68.6% 0.132 26.7;
+    --pc: 20% 0.03 27;
+    --a: 68.6% 0.132 26.7;
+    --ac: 20% 0.03 27;
+  }
+
   /* The footer below continues the night. */
   :global(.portfolio-canvas:has(.ce-page) footer.footer) {
     margin-bottom: 0;
@@ -931,7 +946,7 @@ const sections = [
 
   .ce-play svg {
     width: 2rem;
-    fill: #8b4935;
+    fill: oklch(var(--a));
     translate: 2px 0;
   }
 

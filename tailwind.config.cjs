@@ -16,14 +16,16 @@ module.exports = {
 			{
 				"portfolio-light": {
 					"color-scheme": "light",
-					// Ink and paper, with one colour: a muted terracotta orange. It fills the
-					// buttons (primary) and marks the small things (accent: links, icons, dots), and a pale tint of it
+					// Ink and paper, with one colour. The buttons (primary) are a warm grey-black, a step lighter than
+					// the ink of the text, with paper words on it. The small things (accent: links, icons, dots) are a
+					// deep blue-grey, the navy of the sweater in the home page portrait, and a pale tint of it
 					// (secondary) sits under a hovered tag. Text and outlines stay ink (base-content, neutral).
-					primary: "#8B4935",
+					// Project pages swap in a colour of their own.
+					primary: "#33312E",
 					"primary-content": "#FCF8EC",
-					secondary: "#EFD9CB",
-					"secondary-content": "#6E3826",
-					accent: "#8B4935",
+					secondary: "#E0E9F1",
+					"secondary-content": "#313F4D",
+					accent: "#2B3D4C",
 					"accent-content": "#FCF8EC",
 					neutral: "#1C1B1A",
 					"neutral-content": "#FCF8EC",
@@ -49,13 +51,14 @@ module.exports = {
 			{
 				dark: {
 					"color-scheme": "dark",
-					// The same at night: the orange lifts to a lighter clay so it reads on the dark page.
-					primary: "#D5966F",
-					"primary-content": "#211B18",
-					secondary: "#3B2B24",
+					// The same at night: the buttons turn a pale warm grey and the blue-grey lifts to a pale one, so
+					// both read on the dark page.
+					primary: "#DAD6CF",
+					"primary-content": "#1E1F21",
+					secondary: "#262F38",
 					"secondary-content": "#EAE8E2",
-					accent: "#D5966F",
-					"accent-content": "#211B18",
+					accent: "#A6B7C8",
+					"accent-content": "#1B232C",
 					neutral: "#2A2B2E",
 					"neutral-content": "#EAE8E2",
 					"base-100": "#1E1F21",

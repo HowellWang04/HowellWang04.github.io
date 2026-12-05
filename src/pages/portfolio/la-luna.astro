@@ -273,6 +273,21 @@ const chapters = [
 </ProjectPage>
 
 <style>
+  /* Its own colour in place of the site's blue-grey: the night-sky navy of the guidebook cover. */
+  :global(.portfolio-canvas:has(.gf)) {
+    --p: 33.9% 0.08 255;
+    --pc: 97.9% 0.016 91.5;
+    --a: 33.9% 0.08 255;
+    --ac: 97.9% 0.016 91.5;
+  }
+
+  :global(html[data-theme="dark"] .portfolio-canvas:has(.gf)) {
+    --p: 80% 0.06 255;
+    --pc: 20% 0.03 255;
+    --a: 80% 0.06 255;
+    --ac: 20% 0.03 255;
+  }
+
   .gf {
     --gf-accent: oklch(var(--a));
     --gf-red: #c8463a;
