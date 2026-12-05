@@ -1024,3 +1024,22 @@
   src: url(/fonts/roboto/v51/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBA.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* Bricolage Grotesque, condensed at weight 500 (latin only), and ZCOOL QingKe HuangYou cut down to 王冠豪, for the
+   large name behind the home page portrait. Copied from Google Fonts like the rest. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: 75%;
+  font-display: swap;
+  src: url(/fonts/bricolage/bricolage-grotesque-condensed-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Hero Name SC';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/zcoolqingke/zcool-qingke-huangyou-name.woff2) format('woff2');
+  unicode-range: U+51A0, U+738B, U+8C6A;
+}

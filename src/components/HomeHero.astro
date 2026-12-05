@@ -2,14 +2,16 @@
 const portrait = "/portrait/guanhao-portrait-selected-171840.png";
 ---
 
-<!-- Full-screen opening: the cutout portrait stands on the page background, the name circles the body as a
-     turning ring of letters (passing in front of it and behind it), and the page's About text (the slot) sits on
-     the right and plays in by itself. -->
+<!-- Full-screen opening: the cutout portrait stands on the page background in front of the name, set very large,
+     and the page's About text (the slot) sits on the right and plays in by itself. -->
 <section class="home-hero" data-home-hero aria-label="Guanhao Wang">
   <div class="hero-inner" data-hero-inner>
-    <!-- The portrait and the ring share one 3D space, so the browser hides the letters on the far side of the
-         ring wherever the body stands in front of them. The script fills in the letters. -->
     <div class="hero-figure">
+      <!-- Behind the portrait, a line per language; the page's lang picks which one shows. -->
+      <div class="hero-name" aria-hidden="true" data-hero-name>
+        <span class="hero-name-en">GUANHAO<br />WANG</span>
+        <span class="hero-name-zh">王冠豪</span>
+      </div>
       <img
         class="hero-portrait"
         src={portrait}
@@ -20,9 +22,6 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
         decoding="async"
         data-hero-portrait
       />
-      <div class="hero-ring" aria-hidden="true" data-hero-ring>
-        <div class="hero-ring-spin" data-hero-ring-spin></div>
-      </div>
     </div>
 
     <div class="hero-about">
@@ -32,72 +31,14 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
 </section>
 
 <script>
-  import { gsap, ScrollTrigger } from "../scripts/smooth-scroll";
+  import { gsap } from "../scripts/smooth-scroll";
 
-  // The name circles the lower chest as a ring of letters. It turns on its own and flips direction with the scroll,
-  // like turning a reel. As the hero scrolls away its content stays in place, shrinking and fading a little, while
-  // the page below slides over it like a sheet with a rounded top edge drawn in ink.
+  // As the hero scrolls away its content stays in place, shrinking and fading a little, while the page below slides
+  // over it like a sheet with a rounded top edge drawn in ink. Inside it the portrait rises and the name behind it
+  // slides down and to the left, so the two part like near and far layers. (The About card's
+  // own drift, down and to the right, is in index.astro.)
   let teardownHero: (() => void) | undefined;
   let setUpHero: HTMLElement | undefined;
-
-  const names = { en: "Guanhao Wang — ", zh: "你好，我是王冠豪 · " };
-  // The portrait file is 1026 x 1280. The ring sits this far down it and reaches this far out from its middle.
-  const portraitRatio = 1280 / 1026;
-  const ringHeight = 0.76;
-  const ringRadius = 0.47;
-
-  // Lays the name out around the ring, repeated as often as fits, sized and placed from the portrait as drawn.
-  const buildRing = (portrait: HTMLImageElement, ring: HTMLElement, spin: HTMLElement) => {
-    spin.replaceChildren();
-    // In the narrow layout the image box can be wider than the picture (object-fit: contain, bottom), so work out
-    // where the picture itself is drawn.
-    const boxWidth = portrait.clientWidth;
-    const boxHeight = portrait.clientHeight;
-    if (!boxWidth || !boxHeight) return [];
-    const drawnHeight = Math.min(boxHeight, boxWidth * portraitRatio);
-    const drawnWidth = drawnHeight / portraitRatio;
-    const radius = drawnWidth * ringRadius;
-    ring.style.left = `${portrait.offsetLeft + boxWidth / 2}px`;
-    ring.style.top = `${portrait.offsetTop + boxHeight - drawnHeight * (1 - ringHeight)}px`;
-    ring.style.fontSize = `${drawnHeight * 0.095}px`;
-
-    const zh = document.documentElement.lang === "zh-CN";
-    const text = zh ? names.zh : names.en;
-    const glyphs = Array.from(text).map((glyph) => {
-      const letter = document.createElement("span");
-      letter.className = "hero-ring-letter";
-      letter.textContent = glyph;
-      spin.append(letter);
-      // offsetWidth, not the on-screen box: the turning ring would foreshorten the letter.
-      return { glyph, width: letter.offsetWidth };
-    });
-    spin.replaceChildren();
-    const unit = glyphs.reduce((sum, { width }) => sum + width, 0) || 1;
-    // The name repeats as many times as comes closest to closing the ring, then stretches or squeezes a little to
-    // close it exactly. Chinese characters fill their whole square, so they aim for about a quarter more room.
-    const room = zh ? 1.25 : 1;
-    const repeats = Math.max(1, Math.round((2 * Math.PI * radius) / (unit * room)));
-    const total = unit * repeats;
-
-    const letters: HTMLElement[] = [];
-    let along = 0;
-    for (let repeat = 0; repeat < repeats; repeat += 1) {
-      glyphs.forEach(({ glyph, width }) => {
-        const angle = ((along + width / 2) / total) * 360;
-        along += width;
-        if (!glyph.trim()) return;
-        const letter = document.createElement("span");
-        letter.className = "hero-ring-letter";
-        letter.textContent = glyph;
-        letter.dataset.glyph = glyph;
-        // Each letter stands on the ring facing outward, so the near side reads left to right.
-        letter.style.transform = `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${radius}px)`;
-        spin.append(letter);
-        letters.push(letter);
-      });
-    }
-    return letters;
-  };
 
   const setupHero = () => {
     const hero = document.querySelector<HTMLElement>("[data-home-hero]");
@@ -109,131 +50,32 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     teardownHero = undefined;
     const inner = hero?.querySelector<HTMLElement>("[data-hero-inner]");
     const portrait = hero?.querySelector<HTMLImageElement>("[data-hero-portrait]");
-    const ring = hero?.querySelector<HTMLElement>("[data-hero-ring]");
-    const spin = hero?.querySelector<HTMLElement>("[data-hero-ring-spin]");
-    if (!hero || !inner || !portrait || !ring || !spin) return;
+    const name = hero?.querySelector<HTMLElement>("[data-hero-name]");
+    if (!hero || !inner || !portrait || !name) return;
     const firstVisit = !hero.dataset.played;
     hero.dataset.played = "true";
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // The letters are measured, so wait for the fonts; rebuild when the size or the language changes.
-    let alive = true;
-    let introduced = !firstVisit || still;
-    const rebuild = () => {
-      if (!alive) return;
-      const letters = buildRing(portrait, ring, spin);
-      if (!introduced && letters.length) {
-        introduced = true;
-        gsap.from(letters, { autoAlpha: 0, duration: 0.6, ease: "power2.out", stagger: { amount: 0.9 }, delay: 0.3 });
-      }
-    };
-    Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 1500))]).then(rebuild);
-    const resized = new ResizeObserver(() => rebuild());
-    resized.observe(portrait);
-    document.addEventListener("portfolio:language-change", rebuild);
-
-    const stopRing = () => {
-      alive = false;
-      resized.disconnect();
-      document.removeEventListener("portfolio:language-change", rebuild);
-      spin.replaceChildren();
-    };
-
-    if (still) {
-      teardownHero = stopRing;
-      return;
-    }
-
-    const turn = gsap.to(spin, { rotationY: -360, duration: 26, ease: "none", repeat: -1 });
-    // Start far into the loop so running it backwards never hits the beginning.
-    turn.totalTime(turn.duration() * 1000);
-
-    // The reel's speed is its base speed (which the scroll flips) plus a push from the mouse, which fades away.
-    const speed = { base: 1, push: 0 };
-    const steer = () => {
-      speed.push *= Math.exp(-gsap.ticker.deltaRatio() / 40);
-      turn.timeScale(speed.base + speed.push);
-    };
-    gsap.ticker.add(steer);
-
-    // Only turn the reel when the scroll changes direction, not on every scroll frame.
-    let scrollDirection = 1;
-    const direction = ScrollTrigger.create({
-      start: 0,
-      end: "max",
-      onUpdate: (self) => {
-        if (self.direction === scrollDirection) return;
-        scrollDirection = self.direction;
-        gsap.to(speed, { base: self.direction, duration: 0.6, overwrite: true });
-      },
-    });
-
-    // Moving the mouse over the ring drags its near side along with it, and the ring leans a little toward the
-    // pointer. Only a band around the ring counts; both settle back once the mouse stops or moves off it.
-    const figure = portrait.parentElement!;
-    const lean = { x: gsap.quickTo(ring, "rotationX", { duration: 0.8, ease: "power3.out" }), z: gsap.quickTo(ring, "rotation", { duration: 0.8, ease: "power3.out" }) };
-    gsap.set(ring, { rotationX: -3 });
-    let lastX: number | undefined;
-    const onPointerLeave = () => {
-      lastX = undefined;
-      lean.x(-3);
-      lean.z(0);
-    };
-    const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-      // The ring is a point at its centre; the band reaches across the portrait and a little above and below.
-      const centre = ring.getBoundingClientRect();
-      const box = figure.getBoundingClientRect();
-      const across = (event.clientX - centre.left) / (box.width / 2);
-      const down = (event.clientY - centre.top) / (box.height * 0.15);
-      if (Math.abs(across) > 1 || Math.abs(down) > 1) return onPointerLeave();
-      if (lastX !== undefined) speed.push = gsap.utils.clamp(-12, 12, speed.push - (event.clientX - lastX) * 0.05);
-      lastX = event.clientX;
-      lean.x(-3 - down * 4);
-      lean.z(across * -3);
-    };
-    hero.addEventListener("pointermove", onPointerMove);
-    hero.addEventListener("pointerleave", onPointerLeave);
-
-    // Stop turning once the hero is off screen.
-    const visibility = ScrollTrigger.create({
-      trigger: hero,
-      start: "top bottom",
-      end: "bottom top",
-      onToggle: (self) => (self.isActive ? turn.resume() : turn.pause()),
-    });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     // Moving down as fast as the page scrolls keeps the content in place, so the page below slides over it.
-    const parallax = gsap.to(inner, {
-      yPercent: 100,
-      scale: 0.94,
-      opacity: 0.4,
-      ease: "none",
-      scrollTrigger: { trigger: hero, start: "bottom bottom", end: "bottom top", scrub: true },
-    });
+    const scroll = { trigger: hero, start: "bottom bottom", end: "bottom top", scrub: true };
+    const parallax = gsap.timeline({ scrollTrigger: scroll, defaults: { ease: "none" } })
+      .to(inner, { yPercent: 100, scale: 0.94, opacity: 0.4 }, 0)
+      .to(portrait, { yPercent: -12 }, 0)
+      .to(name, { xPercent: -18, yPercent: 25 }, 0);
 
     const intro = gsap.timeline();
     if (firstVisit) {
       intro
-        .from(portrait, { yPercent: 8, autoAlpha: 0, duration: 1.2, ease: "power3.out" })
-        .from(hero.querySelectorAll("[data-hero-fade]"), { y: 20, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.1 }, 0.35);
+        .from(name, { yPercent: 15, autoAlpha: 0, duration: 1.4, ease: "power3.out" })
+        .from(portrait, { yPercent: 8, autoAlpha: 0, duration: 1.2, ease: "power3.out" }, 0.15)
+        .from(hero.querySelectorAll("[data-hero-fade]"), { y: 20, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.1 }, 0.5);
     }
 
     teardownHero = () => {
       intro.progress(1).kill();
-      turn.kill();
-      gsap.ticker.remove(steer);
-      hero.removeEventListener("pointermove", onPointerMove);
-      hero.removeEventListener("pointerleave", onPointerLeave);
-      gsap.killTweensOf(ring);
-      gsap.set(ring, { clearProps: "transform" });
-      direction.kill();
-      visibility.kill();
       parallax.scrollTrigger?.kill();
       parallax.kill();
-      stopRing();
-      gsap.set(spin, { clearProps: "transform" });
-      gsap.set(inner, { clearProps: "transform,opacity" });
+      gsap.set([inner, portrait, name], { clearProps: "transform,translate,opacity" });
     };
   };
 
@@ -287,23 +129,78 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     --about-text: clamp(0.8125rem, min(calc(var(--hero-height) * 0.025), calc((var(--hero-height) - 8rem) / 30)), 1.125rem);
   }
 
-  /* One 3D space for the portrait and the ring (no overflow clipping or opacity here, which would flatten it). */
   .hero-figure {
     grid-column: 2;
     grid-row: 1;
     align-self: end;
     position: relative;
-    perspective: 1600px;
-    transform-style: preserve-3d;
+    /* The name's size, from the portrait as drawn, and the room it has to the left of the face (the portrait's
+       middle sits on the golden-section line, 38.2% across). */
+    --figure-height: var(--portrait-height);
+    --name-room: calc(38.2vw - var(--figure-height) * 0.09 - 1.5rem);
   }
 
   .hero-portrait {
+    position: relative;
     display: block;
     height: var(--portrait-height);
     width: auto;
     max-width: none;
     user-select: none;
     pointer-events: none;
+  }
+
+  /* The name stands to the left of the head, set like a poster in tall, upright display faces (condensed Bricolage
+     Grotesque in English, ZCOOL QingKe HuangYou squeezed to the same narrow build in Chinese, both in fonts.css), in a pale blue-grey taken from the
+     sweater, with no line. Its lines end just past the middle of the portrait, so only the lower right of the name
+     goes behind the head and shoulders: enough to show which is in front. */
+  .hero-name {
+    position: absolute;
+    right: calc(50% + var(--figure-height) * 0.09);
+    bottom: calc(var(--figure-height) * 0.46);
+    line-height: 0.82;
+    text-align: right;
+    white-space: nowrap;
+    /* Pale enough to stay behind. */
+    color: #c3cad6;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .hero-name-en {
+    display: block;
+    font-family: "Bricolage Grotesque", var(--font-heading);
+    font-weight: 500;
+    font-stretch: 75%;
+    letter-spacing: -0.02em;
+    /* "GUANHAO" is about 2.56 times as wide as its size; it shrinks rather than run off the page. */
+    font-size: min(calc(var(--figure-height) * 0.32), calc(var(--name-room) / 2.56));
+  }
+
+  .hero-name-zh {
+    display: none;
+    font-family: "Hero Name SC", var(--font-heading);
+    font-weight: 400;
+    /* Squeezed to 78% across, from the right edge, so it is as tall and narrow as the English. Three characters
+       then take 2.34 times the size. */
+    scale: 0.78 1;
+    transform-origin: right bottom;
+    font-size: min(calc(var(--figure-height) * 0.28), calc(var(--name-room) / 2.34));
+    /* One line, so lift it to the height of the face. */
+    margin-bottom: calc(var(--figure-height) * 0.16);
+  }
+
+  /* At night the same blue-grey sinks toward the dark page instead. */
+  :global(html[data-theme="dark"]) .hero-name {
+    color: #333b46;
+  }
+
+  :global(html[lang="zh-CN"]) .hero-name-en {
+    display: none;
+  }
+
+  :global(html[lang="zh-CN"]) .hero-name-zh {
+    display: block;
   }
 
   .hero-about {
@@ -322,64 +219,6 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     margin: 5rem 3vw 3rem 1rem;
   }
 
-  /* The ring is seen from a little above, so its near side dips below its far side. The script places its centre. */
-  .hero-ring {
-    position: absolute;
-    left: 50%;
-    top: 76%;
-    width: 0;
-    height: 0;
-    transform: rotateX(-3deg);
-    transform-style: preserve-3d;
-    pointer-events: none;
-  }
-
-  .hero-ring-spin {
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-
-  .hero-ring :global(.hero-ring-letter) {
-    position: absolute;
-    left: 0;
-    top: 0;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    line-height: 1;
-    white-space: pre;
-    /* The ring crosses both the pale page and the dark sweater, so the letters take the warm orange of the typed
-       line beside them (index.astro), which reads on either. */
-    color: #c0643f;
-    /* Inside the ink line, like every other surface on the page. The stroke is painted under the fill, so half of
-       it shows: the same 1.5px as the line around the cards. */
-    -webkit-text-stroke: 3px var(--ink-line);
-    paint-order: stroke fill;
-    /* Each letter shows only while it faces the viewer. Turned away, its faint mirrored twin (below) shows instead,
-       so the far side of the ring stays quiet behind the near side. */
-    transform-style: preserve-3d;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-  }
-
-  /* A lighter orange at night, when the page behind the ring is dark too. The night's ink line is half see-through,
-     which blurs into a glow around letters this small, so here the line is the same ink at full strength. */
-  :global(html[data-theme="dark"]) .hero-ring :global(.hero-ring-letter) {
-    color: #d5966f;
-    -webkit-text-stroke-color: oklch(var(--bc));
-  }
-
-  .hero-ring :global(.hero-ring-letter)::after {
-    content: attr(data-glyph);
-    position: absolute;
-    left: 0;
-    top: 0;
-    opacity: 0.32;
-    /* Turned to face backward, then flipped, so from behind the glyph reads mirrored as a real ring would. */
-    transform: rotateY(180deg) scaleX(-1);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-  }
-
   /* Too narrow for the two columns: the text sits on top and the portrait fills what is left. */
   @media (max-width: 767px), (max-aspect-ratio: 4/3) {
     .hero-inner {
@@ -393,6 +232,10 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
       flex: 1 1 0;
       align-self: stretch;
       min-height: 0;
+      /* The picture is drawn at the bottom of the box, as tall as the box or as the full width allows. */
+      --figure-height: min(100cqh, 100vw * 1280 / 1026);
+      --name-room: calc(50vw - var(--figure-height) * 0.09 - 1rem);
+      container-type: size;
     }
 
     .hero-portrait {
