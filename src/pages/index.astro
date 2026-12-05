@@ -56,11 +56,6 @@ const linkClass = "inline-flex items-center gap-1.5 border-b border-accent/40 te
       <a class={linkClass} href="/portfolio"><LocalizedText en="View all projects" zh="查看全部作品" /><span aria-hidden="true">→</span></a>
     </p>
   </section>
-
-  <!-- The way on to the personal side of the site. -->
-  <section class="mt-16 border-t border-base-300 pt-8" data-reveal>
-    <a class={linkClass} href="/about"><LocalizedText en="More about me" zh="了解更多" /><span aria-hidden="true">→</span></a>
-  </section>
 </BaseLayout>
 
 <script>
@@ -87,10 +82,10 @@ const linkClass = "inline-flex items-center gap-1.5 border-b border-accent/40 te
   } as const;
   const introSeconds = 2;
 
-  // The fields the subtitle types out, each in its own colour.
+  // The fields the subtitle types out, each in its own colour (set below, per theme).
   const roles = [
-    { en: "Game Design", zh: "游戏设计", color: "oklch(var(--a))" },
-    { en: "Game Development", zh: "游戏开发", color: "#4F8C9A" },
+    { en: "Game Design", zh: "游戏设计", color: "var(--role-design)" },
+    { en: "Game Development", zh: "游戏开发", color: "var(--role-development)" },
   ];
   const typeMs = 100;
   const deleteMs = 50;
@@ -280,6 +275,18 @@ const linkClass = "inline-flex items-center gap-1.5 border-b border-accent/40 te
 </script>
 
 <style>
+  /* The typed fields are the brightest, warmest colours on the page, against the cool blue-greys: a raspberry red
+     and a golden amber, deep enough to read on the paper note and lifted to pale ones at night. */
+  :global(html) {
+    --role-design: #c33355;
+    --role-development: #ae6700;
+  }
+
+  :global(html[data-theme="dark"]) {
+    --role-design: #f78d9b;
+    --role-development: #f5b75b;
+  }
+
   /* The About text sits on a note of paper, so its lines read as one block. */
   .about-card {
     position: relative;

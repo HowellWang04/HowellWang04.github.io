@@ -103,9 +103,15 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
   .home-hero + :global(div) {
     position: relative;
     z-index: 1;
-    border-top: 1.5px solid var(--ink-line);
+    /* The line runs down both sides too, or it would thin to nothing around the corners. The sides sit just off
+       the page (the canvas clips them), so only the top and the two curves show, at one thickness. */
+    border: 1.5px solid var(--ink-line);
+    border-bottom: 0;
+    margin-inline: -1.5px;
     border-radius: 2rem 2rem 0 0;
     background: var(--portfolio-canvas);
+    /* The same soft shadow as under the header's line, cast upward onto the hero the sheet covers. */
+    box-shadow: 0 -6px 14px -8px color-mix(in srgb, var(--ink-line) 45%, transparent);
   }
 
   .hero-inner {

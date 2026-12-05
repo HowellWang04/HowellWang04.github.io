@@ -59,6 +59,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 <style>
   .site-header {
     border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    /* A soft shadow under the line, pulled in at the sides so it only falls downward. */
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink-line) 45%, transparent);
     transition: background-color 240ms ease;
   }
 
@@ -84,7 +86,7 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     flex-shrink: 0;
     overflow: hidden;
     border-radius: 9999px;
-    border: 1.5px solid var(--ink-line);
+    border: var(--ink-edge) solid var(--ink-line);
     background: oklch(var(--p));
     color: oklch(var(--pc));
     font-size: 0.85rem;
