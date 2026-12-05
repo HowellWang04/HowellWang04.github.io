@@ -497,4 +497,87 @@ export const projectDetails: Record<string, ProjectDetails> = {
       { label: { en: "Email me for repository access", zh: "邮件申请仓库访问" }, url: "mailto:gwang284@wisc.edu?subject=QnA%20source%20code%20access" },
     ],
   },
+  "course-copilot": {
+    role: { en: "Agent dependency resolution, MCP server, Deadline Prep agent & page", zh: "智能体依赖调度、MCP 服务器、Deadline Prep 智能体与页面" },
+    team: { en: "2 person team, course project for COMPSCI 639 AI-Assisted Full Stack Software Development", zh: "两人团队，COMPSCI 639 AI-Assisted Full Stack Software Development 课程项目" },
+    duration: { en: "Fall 2026 · Completed", zh: "2026 年秋季 · 已完成" },
+    contributionGroups: [
+      {
+        title: { en: "Agent dependency resolution", zh: "智能体依赖调度" },
+        tools: "Python · FastAPI · SQLAlchemy · Redis/RQ",
+        summary: {
+          en: "Extended the harness so agents can build on each other's verified output: it runs them in dependency order, rejects cycles, and reruns whatever a change makes stale.",
+          zh: "扩展调度框架，让智能体可以基于彼此已验证的输出继续工作。框架按依赖顺序运行智能体，拒绝循环依赖，并重新运行因资料变化而过期的部分。",
+        },
+        details: [
+          {
+            en: "A depth first topological sort orders the upstream agents, and a cycle becomes a failed run that names the loop instead of a queued job. Staleness flows down the chain, so an agent is stale when its own input fingerprint changes or anything upstream is stale. When a resource changes, its tags are matched against each agent's own tags plus every tag upstream of it, and the matches are queued in dependency order.",
+            zh: "上游智能体按深度优先拓扑排序，出现循环依赖时直接生成一条写明循环路径的失败记录，而不会入队。过期状态沿依赖链向下传递，智能体自身的输入指纹变化或任一上游过期，都会被视为过期。资料变化时，其标签会与每个智能体自身及其所有上游的标签匹配，命中的智能体按依赖顺序入队。",
+          },
+          {
+            en: "End to end runs on the real job queue exposed a race no unit test showed. A middle agent already queued by a resource change ran a second time inline for its downstream agent. A second cache check at execution time fixed it, and the duplicate run became a cache hit.",
+            zh: "在真实任务队列上的端到端测试暴露了一个单元测试发现不了的竞态问题。已被资料变化排入队列的中间智能体，又被下游任务内联运行了一次。在执行阶段增加第二次缓存检查后，重复运行变成了缓存命中。",
+          },
+        ],
+      },
+      {
+        title: { en: "Deadline Prep agent & page", zh: "Deadline Prep 智能体与页面" },
+        tools: "Python · React · TypeScript · Tailwind CSS",
+        summary: {
+          en: "Designed and built the team's own agent. For each upcoming deadline it picks the passages in the student's slides, readings and notes worth reviewing, and lays them out on a /prep page.",
+          zh: "设计并实现团队自选的智能体。它为每个即将到来的截止日期挑出学生课件、阅读材料与笔记中值得复习的段落，并在 /prep 页面上呈现。",
+        },
+        details: [
+          {
+            en: "Each entry makes two claims and cites both: the deadline, whose verified citation is copied unchanged from the Deadline agent instead of extracting dates again, and the passage to review. The prompt forbids study times, effort estimates and dates, since none of them can be cited, and plain code drops entries that point at an unknown deadline or an item the agent was never given before any judge call is spent.",
+            zh: "每条复习建议包含两个论断，且都附有引用。一是截止日期本身，其已验证的引用直接沿用 Deadline 智能体的结果，不再重新提取日期；二是需要复习的段落。提示词禁止生成学习时长、工作量估计和日期，因为这些都无法引用。指向未知截止日期或未提供资料的条目，会在调用评审之前由普通代码过滤掉。",
+          },
+          {
+            en: "The /prep page groups entries by deadline with a countdown, a reviewed checkbox kept in the browser, a progress bar, and the cited excerpts on expand. A stale badge appears when the upstream deadlines change, and Refresh plan reruns the agent and polls until it finishes.",
+            zh: "/prep 页面按截止日期分组，显示倒计时、保存在浏览器中的已复习勾选框和进度条，展开后可查看引用原文。上游截止日期变化时会出现过期标记，点击 Refresh plan 会重新运行智能体并轮询直到完成。",
+          },
+        ],
+      },
+      {
+        title: { en: "MCP server", zh: "MCP 服务器" },
+        tools: "MCP Python SDK · MCP Inspector · Docker",
+        summary: {
+          en: "Opened Course Copilot to any MCP client over stdio, so another program or model can ask what is due this week the same way it calls its own tools.",
+          zh: "通过 stdio 将 Course Copilot 开放给任意 MCP 客户端，让其他程序或模型像调用自身工具一样查询本周有哪些截止任务。",
+        },
+        details: [
+          {
+            en: "Three tools and one resource read through the same models and orchestrator as the API. Two tools are marked read only, the third can only queue a quiz run the way the Quiz page does, and nothing returns a credential or raw repository files, only verified output with short cited excerpts.",
+            zh: "三个工具和一个资源复用 API 的数据模型与调度器。其中两个工具标注为只读，第三个只能像测验页面一样排队一次测验运行。返回内容不包含任何凭证或仓库原始文件，只有附带简短引用的已验证输出。",
+          },
+          {
+            en: "Checked every tool with the MCP Inspector, which surfaced two SDK details. A returned list is split into separate content blocks, so an empty list came back as no content until it was wrapped in an object, and the stdio client passes a minimal environment, so Docker was not found until the server was given the full one.",
+            zh: "使用 MCP Inspector 逐一检查每个工具，发现了两处 SDK 细节。返回的列表会被拆成多个内容块，空列表因此没有任何内容返回，包装成对象后才解决；stdio 客户端只传递最少的环境变量，导致找不到 Docker，传入完整环境后才恢复。",
+          },
+        ],
+      },
+      {
+        title: { en: "Real model evaluation & prompt safety", zh: "真实模型评估与提示词安全" },
+        tools: "Gemini · Vertex AI · MySQL",
+        summary: {
+          en: "Moved from the scripted mock model to a real Gemini session that cost about two cents, and traced every run through the database to see where grounding held and where it did not.",
+          zh: "从脚本化的模拟模型切换到真实的 Gemini，用约 0.02 美元完成一次完整测试，并在数据库中逐条追踪运行记录，确认引用验证在哪些地方有效、哪些地方失效。",
+        },
+        details: [
+          {
+            en: "The session found a correct deadline dropped because its excerpt lacked the date, a wrong claim that passed only when the judge was asked a second time, and a plan that missed the next day's midterm because the upstream summary had dropped the lecture range. Retrying once assumes a rejection is noise, and grounded text is not the same as complete advice.",
+            zh: "这次测试发现了三个问题。一个正确的截止日期因引用片段中没有日期而被丢弃；一个错误的论断在评审第二次判断时才被放行；一份复习计划漏掉了第二天的期中考试，原因是上游摘要丢掉了考试覆盖的讲次范围。“失败重试一次”的策略默认首次否决只是噪声，而有引用也不等于建议完整。",
+          },
+          {
+            en: "Reviewed my teammate's security merge request inside the Linux backend image to separate real failures from Windows only ones, then routed Deadline Prep's slide text through the untrusted content markers, with a test that feeds a slide trying to close the marker early.",
+            zh: "在 Linux 后端镜像中审查队友的安全相关合并请求，区分真实问题与仅在 Windows 上出现的测试失败；随后让 Deadline Prep 的课件文本经过不可信内容标记包装，并编写测试，用一份试图提前闭合标记的课件验证防护效果。",
+          },
+        ],
+      },
+    ],
+    links: [
+      { label: { en: "Course website", zh: "课程网站" }, url: "https://aicoding.cs.wisc.edu/fa26/schedule.html" },
+      { label: { en: "Email me for repository access", zh: "邮件申请仓库访问" }, url: "mailto:gwang284@wisc.edu?subject=Course%20Copilot%20source%20code%20access" },
+    ],
+  },
 };
