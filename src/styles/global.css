@@ -217,11 +217,13 @@ html[data-theme="dark"] {
     stroke-width: 2.5;
 }
 
-/* A broad, flat-tipped, see-through highlighter. Multiply lets the paper and the letters show through it. */
+/* A round-tipped, see-through marker, scribbled back and forth in three overlapping passes. Multiply lets the paper
+   and the letters show through it. */
 .doodle-stroke .doodle-line {
     stroke: rgb(245 196 82 / 62%);
-    stroke-width: 0.62em;
-    stroke-linecap: butt;
+    stroke-width: 0.27em;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     vector-effect: none;
     mix-blend-mode: multiply;
 }

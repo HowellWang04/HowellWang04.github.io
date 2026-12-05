@@ -1,4 +1,4 @@
-// Doodled headings (.doodle-heading): a highlighter swipe behind the words, then line-drawn icons beside them, drawn
+// Doodled headings (.doodle-heading): a marker scribble behind the words, then line-drawn icons beside them, drawn
 // in as the heading scrolls into view. Scrolling back up plays the drawing in reverse. Import this on any page that
 // has such headings.
 import { gsap } from "./smooth-scroll";
@@ -31,15 +31,19 @@ const layoutDoodle = (heading: HTMLElement) => {
   }
   if (!lines.length) return;
 
-  // One swipe of a highlighter behind the lower part of each line: it starts a little before the words, rises a
-  // touch as a hand drifts, and runs a little past the end.
+  // Scribbled in with a marker behind the lower part of each line: three passes, across, back and across again,
+  // each a little lower than the last. The passes overlap, wobble a little and end at different places, so the
+  // patch has the uneven edges of something coloured in by hand. The whole patch still rises a touch to the right.
   line.setAttribute("d", lines.map((row) => {
     const left = row.left - box.left;
     const w = row.right - row.left;
     const x = (fraction: number) => left + w * fraction;
-    const y = row.top - box.top + (row.bottom - row.top) * 0.6;
-    return `M ${x(0) - 0.25 * em} ${y + 0.06 * em}` +
-      ` C ${x(0.35)} ${y + 0.02 * em}, ${x(0.7)} ${y - 0.04 * em}, ${x(1) + 0.2 * em} ${y - 0.1 * em}`;
+    const y = (fraction: number, pass: number) =>
+      row.top - box.top + (row.bottom - row.top) * 0.5 + (0.06 - 0.16 * fraction + (pass - 1) * 0.17) * em;
+    return `M ${x(0) - 0.25 * em} ${y(0, 0)}` +
+      ` C ${x(0.3)} ${y(0.3, 0) - 0.05 * em}, ${x(0.7)} ${y(0.7, 0) + 0.04 * em}, ${x(1) + 0.2 * em} ${y(1, 0)}` +
+      ` C ${x(0.7)} ${y(0.7, 1) + 0.05 * em}, ${x(0.35)} ${y(0.35, 1) - 0.04 * em}, ${x(0) - 0.08 * em} ${y(0, 1)}` +
+      ` C ${x(0.35)} ${y(0.35, 2) + 0.04 * em}, ${x(0.65)} ${y(0.65, 2) - 0.03 * em}, ${x(1) + 0.05 * em} ${y(1, 2)}`;
   }).join(" "));
 
   // The icons sit right of the last line, centred on it, each tilted a little and alternately one way and the other.
