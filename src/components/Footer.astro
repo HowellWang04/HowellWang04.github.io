@@ -2,19 +2,20 @@
 import LocalizedText from "./LocalizedText.astro";
 import { pages } from "../data/navigation";
 const today = new Date();
+const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
 
 <!-- Laid out like the footer on huxx.me: who I am on the left with a way to the about page, the pages and the
      contact links on the right, the copyright underneath. Lines and words are in currentColor, so the project
      pages that darken the footer (Coal Echoes, Vanishing Fireflies) only need to set its colour. -->
-<footer class="footer block px-6 pb-6 pt-12">
-  <div class="mx-auto flex w-full max-w-[66rem] flex-col items-start justify-between gap-10 lg:flex-row">
-    <div class="flex max-w-xl flex-col items-start gap-5 sm:flex-row sm:items-center">
+<footer class="footer block px-6 pb-4 pt-7">
+  <div class="mx-auto flex w-full max-w-[66rem] flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+    <div class="flex max-w-2xl flex-col items-start gap-5 sm:flex-row sm:items-center">
       <span class="footer-avatar font-heading" aria-hidden="true">GW</span>
-      <div class="flex flex-col items-start gap-4">
+      <div class="flex flex-col items-start gap-3">
         <div class="space-y-1">
-          <h3 class="font-heading text-3xl font-bold"><LocalizedText en="About Me" zh="关于我" /></h3>
-          <p class="footer-slogan text-base leading-relaxed">
+          <h3 class="font-heading text-2xl font-bold"><LocalizedText en="About Me" zh="关于我" /></h3>
+          <p class="footer-slogan text-sm leading-relaxed">
             <LocalizedText
               en="A person with a deep passion for video games. My work is grounded in real places and stories, and in a quiet attention to the beauty of the world around us. Through interaction, exploration and play, I hope to build immersive experiences that leave every player with a memory worth keeping."
               zh="一个对电子游戏怀有巨大热忱的人。我希望从真实的地方与故事出发，汲取现实世界的美与灵感，借助游戏的交互、探索与趣味，营造沉浸的体验，为每一位玩家留下一段难忘的记忆。"
@@ -28,16 +29,15 @@ const today = new Date();
       </div>
     </div>
 
-    <div class="flex w-full flex-col lg:mt-6 lg:w-auto">
-      <nav class="grid grid-cols-2 gap-x-16 gap-y-4" aria-label="Pages">
+    <div class="flex w-full flex-col lg:w-auto">
+      <nav class="grid grid-cols-2 gap-x-16 gap-y-2" aria-label="Pages">
         {pages.map((page) => (
-          <a class="footer-link text-lg font-bold" href={page.href}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          <a class="footer-link text-base font-bold" href={page.href} aria-current={page.href === current ? "page" : undefined}>
             <LocalizedText en={page.en} zh={page.zh} />
           </a>
         ))}
       </nav>
-      <div class="footer-rule mt-8 flex justify-end gap-4 pt-4">
+      <div class="footer-rule mt-4 flex justify-end gap-4 pt-3">
         <a href="mailto:gwang284@wisc.edu" class="footer-icon" aria-label="Email Guanhao Wang" title="Email">
           <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.103 0-2 .897-2 2v12c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2V6c0-1.103-.897-2-2-2zm0 2v.511l-8 5.333-8-5.333V6h16zM4 18V8.916l8 5.333 8-5.333V18H4z"></path></svg>
         </a>
@@ -48,7 +48,7 @@ const today = new Date();
     </div>
   </div>
 
-  <div class="footer-base mx-auto block mt-10 w-full max-w-[66rem] pt-5 text-center text-sm">
+  <div class="footer-base mx-auto block mt-6 w-full max-w-[66rem] pt-4 text-center text-sm">
     &copy; {today.getFullYear()} Guanhao Wang
     <span class="mx-2" aria-hidden="true">·</span>
     <LocalizedText en="Built with" zh="基于" />
@@ -65,14 +65,14 @@ const today = new Date();
   .footer-avatar {
     display: grid;
     place-items: center;
-    width: 5.5rem;
-    height: 5.5rem;
+    width: 4.5rem;
+    height: 4.5rem;
     flex-shrink: 0;
     border-radius: 9999px;
     border: 2px solid var(--ink-line);
     background: oklch(var(--p));
     color: oklch(var(--pc));
-    font-size: 1.9rem;
+    font-size: 1.55rem;
     font-weight: 700;
     line-height: 1;
     /* Capitals sit high in the font's box; nudge them onto the middle, as the header badge does. */
@@ -88,7 +88,7 @@ const today = new Date();
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.45rem 1.25rem;
+    padding: 0.3rem 1.1rem;
     border: 1.5px solid currentColor;
     border-radius: 9999px;
     font-size: 0.875rem;
@@ -100,8 +100,7 @@ const today = new Date();
     background: color-mix(in srgb, currentColor 8%, transparent);
   }
 
-  .footer-more svg,
-  .footer-link svg {
+  .footer-more svg {
     width: 1rem;
     height: 1rem;
     fill: none;
@@ -109,45 +108,64 @@ const today = new Date();
     stroke-width: 2.4;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: transform 250ms ease, opacity 250ms ease, margin 250ms ease;
+    transition: transform 250ms ease;
   }
 
   .footer-more:hover svg {
     transform: translateX(3px);
   }
 
-  /* A chevron slides in ahead of a page name on hover, as on huxx.me. */
+  /* The header's small dot, here in front of the page name so the dots line up down each column: it slides in on
+     hover and stays beside the current page. */
   .footer-link {
-    display: inline-flex;
-    align-items: center;
+    position: relative;
     width: fit-content;
   }
 
-  .footer-link svg {
+  .footer-link::after {
+    content: "";
+    position: absolute;
+    left: -0.85rem;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: currentColor;
     opacity: 0;
-    margin-left: -1rem;
+    transform: translate(-4px, -50%) scale(0);
+    transition: opacity 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .footer-link:hover svg,
-  .footer-link:focus-visible svg {
+  .footer-link:hover::after,
+  .footer-link[aria-current="page"]::after {
     opacity: 1;
-    margin-left: 0;
-    margin-right: 0.4rem;
+    transform: translate(0, -50%) scale(1);
   }
 
   .footer-rule {
     border-top: 1.5px solid color-mix(in srgb, currentColor 60%, transparent);
   }
 
+  /* As in the header: the icons hop on hover (the icon-hop keyframes are the header's). */
   .footer-icon svg {
     width: 1.5rem;
     height: 1.5rem;
     fill: currentColor;
-    transition: opacity 200ms ease;
+    transform-origin: 50% 100%;
   }
 
-  .footer-icon:hover svg {
-    opacity: 0.7;
+  .footer-icon:is(:hover, :focus-visible) svg {
+    animation: icon-hop 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer-link::after {
+      transition: none;
+    }
+
+    .footer-icon:is(:hover, :focus-visible) svg {
+      animation: none;
+    }
   }
 
   .footer-base {
