@@ -183,6 +183,9 @@ const linkClass = "inline-flex items-center gap-1.5 border-b border-accent/40 te
     typed.setAttribute("aria-hidden", "true");
     caret.setAttribute("aria-hidden", "true");
     roleList.classList.add("sr-only");
+    // Never two typed lines: clear out any left by a setup that was not torn down (a second copy of this script,
+    // say, after a hot reload).
+    typewriter.querySelectorAll(".typewriter-text, .typewriter-caret").forEach((stray) => stray.remove());
     typewriter.append(typed, caret);
     let stopTyping: (() => void) | undefined;
 

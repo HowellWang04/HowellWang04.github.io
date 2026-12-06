@@ -43,6 +43,8 @@ const {
       }
     </script>
     <BaseHead title={title} description={description} image={image} , ogType={ogType} />
+    <!-- Which deployment this page is from; the navigation script below compares it with its own. -->
+    <meta name="site-build" content={import.meta.env.PUBLIC_BUILD_ID} />
     {TRANSITION_API && <ViewTransitions />}
     <noscript><style>:is([data-reveal], [data-intro], [data-reveal-children] > *):not(.is-revealed) { opacity: 1 !important; }</style></noscript>
   </head>
@@ -84,6 +86,14 @@ const {
         await loadPage();
       } finally {
         event.to = destination;
+      }
+      // A page from a newer deployment brings its own copies of these scripts while this page's are still running,
+      // and the two sets would both animate the page (the home page typed its line twice). Open it afresh instead,
+      // and never let the swap go ahead.
+      const build = event.newDocument?.querySelector('meta[name="site-build"]')?.getAttribute("content");
+      if (build && build !== import.meta.env.PUBLIC_BUILD_ID) {
+        location.href = destination.href;
+        await new Promise(() => {});
       }
     };
   });
