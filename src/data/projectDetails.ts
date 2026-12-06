@@ -580,4 +580,31 @@ export const projectDetails: Record<string, ProjectDetails> = {
       { label: { en: "Email me for repository access", zh: "邮件申请仓库访问" }, url: "mailto:gwang284@wisc.edu?subject=Course%20Copilot%20source%20code%20access" },
     ],
   },
+  "mooncake": {
+    role: { en: "Particle effects developer", zh: "粒子特效开发" },
+    team: { en: "Team of four", zh: "四人团队" },
+    duration: { en: "April 2025 · Online computer graphics course", zh: "2025 年 4 月 · 线上计算机图形学课程" },
+    stack: [
+      { name: "Three.js", use: { en: "The 3D scene, camera and particles", zh: "三维场景、相机与粒子" } },
+      { name: "JavaScript", use: { en: "Scene and animation logic", zh: "场景与动画逻辑" } },
+      { name: "lil-gui", use: { en: "The on-page control panel", zh: "页面上的调节面板" } },
+    ],
+    contributions: [
+      {
+        en: "Implemented the particle effects, with randomized, gently floating motion.",
+        zh: "实现粒子特效，粒子以随机、轻缓的方式漂浮。",
+      },
+      {
+        en: "Added GUI controls for the particles' amount, size and speed.",
+        zh: "加入调节面板，可以控制粒子的数量、大小与速度。",
+      },
+      {
+        en: "Published the project page.",
+        zh: "发布项目页面。",
+      },
+    ],
+    links: [
+      { label: { en: "Live page", zh: "在线页面" }, url: "https://howellwang04.github.io/Mooncake-Webpage/" },
+    ],
+  },
 };

@@ -125,4 +125,18 @@ export const teamProjects = [
     jamUrl: "https://globalgamejam.org/games/2026/mask-6-4",
     category: "game-jam",
   },
+  {
+    title: "Mooncake Animation",
+    titleZh: "Mooncake Animation 月饼动画",
+    projectId: "mooncake",
+    pageUrl: "/portfolio/mooncake-animation",
+    teamProject: true,
+    coverPending: true,
+    desc: "An interactive 3D web scene of a mooncake, the traditional food of the Mid-Autumn Festival, with a turntable camera and floating particles.",
+    descZh: "交互式三维网页场景，展示中秋节的传统食物月饼，带环绕转动的相机与漂浮的粒子。",
+    url: "https://howellwang04.github.io/Mooncake-Webpage/",
+    linkLabel: "Live page",
+    linkLabelZh: "在线页面",
+    category: "university",
+  },
 ];
