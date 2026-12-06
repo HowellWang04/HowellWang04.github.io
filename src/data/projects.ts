@@ -131,7 +131,7 @@ export const teamProjects = [
     projectId: "mooncake",
     pageUrl: "/portfolio/mooncake-animation",
     teamProject: true,
-    coverPending: true,
+    img: "/mooncake-cover.jpg",
     desc: "An interactive 3D web scene of a mooncake, the traditional food of the Mid-Autumn Festival, with a turntable camera and floating particles.",
     descZh: "交互式三维网页场景，展示中秋节的传统食物月饼，带环绕转动的相机与漂浮的粒子。",
     url: "https://howellwang04.github.io/Mooncake-Webpage/",
