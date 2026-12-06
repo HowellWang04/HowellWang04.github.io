@@ -280,7 +280,52 @@ const links = [
   // astro:page-load. Other pages have none of these elements and are left alone.
   let watcher: IntersectionObserver | undefined;
 
+  // On this page the mouse pointer is a firefly: the system pointer is hidden and a glowing dot takes its place,
+  // its tip exactly where the pointer's would be, its light breathing. Over anything clickable it brightens and
+  // grows, in place of the hand. Only for a mouse. Returns a stop function.
+  const startFirefly = () => {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const firefly = document.createElement("div");
+    firefly.className = "vf-firefly";
+    firefly.setAttribute("aria-hidden", "true");
+    document.body.append(firefly);
+    document.documentElement.classList.add("vf-firefly-cursor");
+    const clickable = 'a[href], button, [role="button"], input, select, textarea, label, summary';
+    const listeners = new AbortController();
+    const { signal } = listeners;
+
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      // translate, not transform: the breathing scale would scale a transform's offset too and pull the firefly off
+      // the pointer.
+      firefly.style.translate = `${event.clientX}px ${event.clientY}px`;
+      firefly.classList.add("is-lit");
+    }, { signal });
+    document.addEventListener("pointerover", (event) => {
+      const target = event.target as Element;
+      // The video player draws its own pointer, so the firefly goes out over it.
+      if (target instanceof HTMLIFrameElement) firefly.classList.remove("is-lit");
+      firefly.classList.toggle("is-pointing", Boolean(target.closest?.(clickable)));
+    }, { signal });
+    document.documentElement.addEventListener("mouseleave", () => firefly.classList.remove("is-lit"), { signal });
+
+    return () => {
+      listeners.abort();
+      firefly.remove();
+      document.documentElement.classList.remove("vf-firefly-cursor");
+    };
+  };
+  let stopFirefly: (() => void) | undefined;
+
+  document.addEventListener("astro:before-swap", () => {
+    stopFirefly?.();
+    stopFirefly = undefined;
+  });
+
   document.addEventListener("astro:page-load", () => {
+    stopFirefly?.();
+    stopFirefly = document.querySelector(".vf-page") ? startFirefly() : undefined;
+
     // The short clips play while they are on screen or close to it and pause once scrolled away. Readers who ask
     // for less motion get the poster and the player controls instead.
     watcher?.disconnect();
@@ -533,10 +578,7 @@ const links = [
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: filter 200ms ease;
   }
-
-  .vf-poster:hover > img { filter: brightness(1.25); }
 
   .vf-play {
     position: relative;
@@ -587,12 +629,6 @@ const links = [
     border: 1.5px solid var(--ink-line);
     border-radius: 0.25rem;
     box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 0.45);
-    transition: filter 200ms ease, border-color 200ms ease;
-  }
-
-  .vf-video-chapter:hover > img {
-    filter: brightness(1.3);
-    border-color: oklch(var(--a));
   }
 
   /* ── A frame from the video (a chapter or a clip) with a small centred caption under it, and thin corner marks
@@ -688,6 +724,32 @@ const links = [
   }
 
   .vf-clips .vf-caption { font-size: 0.875rem; }
+
+  /* ── Every picture on the page (the video, its chapter frames and the clips) lights up the same way under the
+     pointer: the frame turns gold and glows like an LED, and the picture inside brightens a little. ── */
+
+  .vf-video-frame :global(vf-video),
+  .vf-video-chapter > img,
+  .vf-clip {
+    transition: border-color 250ms ease, box-shadow 250ms ease, filter 250ms ease;
+  }
+
+  .vf-video-frame :global(vf-video:hover),
+  .vf-video-chapter:is(:hover, :focus-visible) > img,
+  .vf-clip:hover {
+    border-color: var(--vf-glow);
+    box-shadow:
+      0 0 0.9rem rgb(242 220 122 / 0.45),
+      0 0 2.75rem rgb(242 220 122 / 0.2),
+      0 0.6rem 1.5rem rgb(0 0 0 / 0.45);
+  }
+
+  /* The poster brightens, not the player once it has loaded. */
+  .vf-video-frame :global(vf-video:hover) .vf-poster > img,
+  .vf-video-chapter:is(:hover, :focus-visible) > img,
+  .vf-clip:hover {
+    filter: brightness(1.2);
+  }
 
   /* ── The live Kuramoto model under the strip clip. ── */
 
@@ -815,6 +877,62 @@ const links = [
   .vf-night-links a:hover { border-color: #e9e4d8; }
 
   .vf-night .vf-back { margin-top: 1rem; }
+
+  /* ── The mouse pointer as a firefly (added by the script, which hides the system pointer): a bright core in a soft
+     gold glow, inside a wide, faint halo that lights the dark room around it. Its centre is the pointer's tip.
+     Screen blending makes it add light to what is under it. ── */
+
+  :global(html.vf-firefly-cursor),
+  :global(html.vf-firefly-cursor *) {
+    cursor: none !important;
+  }
+
+  :global(.vf-firefly) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -1.25rem;
+    border-radius: 999px;
+    background: radial-gradient(circle, #fffbe0 0 3px, rgb(242 220 122 / 0.85) 4px, rgb(242 220 122 / 0.22) 10px, transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease, width 200ms ease, height 200ms ease, margin 200ms ease;
+  }
+
+  :global(.vf-firefly::after) {
+    content: "";
+    position: absolute;
+    inset: -5rem;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgb(242 220 122 / 0.09), transparent 70%);
+  }
+
+  /* Its light breathes, as the LEDs do. */
+  :global(.vf-firefly.is-lit) {
+    opacity: 1;
+    animation: vf-firefly-pulse 2.2s ease-in-out infinite;
+  }
+
+  /* Over a link or a button it glows wider and brighter. */
+  :global(.vf-firefly.is-pointing) {
+    width: 4rem;
+    height: 4rem;
+    margin: -2rem 0 0 -2rem;
+    background: radial-gradient(circle, #fffbe0 0 4px, rgb(242 220 122 / 0.95) 5px, rgb(242 220 122 / 0.35) 14px, transparent 70%);
+  }
+
+  @keyframes vf-firefly-pulse {
+    0%, 100% { scale: 0.85; }
+    50% { scale: 1.1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.vf-firefly.is-lit) { animation: none; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .vf-page::before,
