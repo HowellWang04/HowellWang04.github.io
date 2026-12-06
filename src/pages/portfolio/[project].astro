@@ -24,7 +24,7 @@ const facts = [
 ].filter((fact) => fact.value);
 
 const actions = [
-  project.playUrl && { label: t("Play", "试玩"), url: project.playUrl, primary: true },
+  project.playUrl && { label: t(project.playLabel ?? "Play", project.playLabelZh ?? "试玩"), url: project.playUrl, primary: true },
   project.jamUrl && { label: t("Jam entry", "参赛页面"), url: project.jamUrl },
   { label: project.linkLabel ? t(project.linkLabel, project.linkLabelZh ?? project.linkLabel) : same("GitHub"), url: project.url },
 ].filter(Boolean);

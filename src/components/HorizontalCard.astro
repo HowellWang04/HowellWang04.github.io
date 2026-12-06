@@ -1,10 +1,10 @@
 ---
 // linkLabel / linkLabelZh name the outbound button when it isn't a GitHub repository.
-// playUrl adds a "Play" button and jamUrl a "Jam entry" button next to the source link.
+// playUrl adds a "Play" button (playLabel / playLabelZh rename it) and jamUrl a "Jam entry" button next to the source link.
 // portfolioPdf links this project's pages from the portfolio PDF; portfolioPages is their range there.
 // pageUrl is the project's own page, which the whole card opens; playthrough says that page has a playthrough video,
 // and video that it has some other video (an installation isn't played), which the button then names.
-const { title, titleZh, img, coverPending, desc, descZh, url, playUrl, jamUrl, portfolioPdf, portfolioPages, badge, category, teamProject, tags, projectId, pageUrl, playthrough, video, linkLabel, linkLabelZh, target = "_blank" } = Astro.props;
+const { title, titleZh, img, coverPending, desc, descZh, url, playUrl, playLabel = "Play", playLabelZh = "试玩", jamUrl, portfolioPdf, portfolioPages, badge, category, teamProject, tags, projectId, pageUrl, playthrough, video, linkLabel, linkLabelZh, target = "_blank" } = Astro.props;
 import { Image } from "astro:assets";
 import LocalizedText from "./LocalizedText.astro";
 import CoverPlaceholder from "./CoverPlaceholder.astro";
@@ -78,7 +78,7 @@ const CardContent = projectId ? "div" : "a";
         : <LocalizedText en="Project details" zh="项目详情" />} <span aria-hidden="true">→</span>
     </a>}
     {playUrl && <a href={playUrl} target="_blank" rel="noopener noreferrer" class="relative z-10 btn btn-sm btn-primary">
-      <LocalizedText en="Play" zh="试玩" /> <span aria-hidden="true">↗</span>
+      <LocalizedText en={playLabel} zh={playLabelZh} /> <span aria-hidden="true">↗</span>
     </a>}
     {jamUrl && <a href={jamUrl} target="_blank" rel="noopener noreferrer" class={linkClass}>
       <LocalizedText en="Jam entry" zh="参赛页面" /> <span aria-hidden="true">↗</span>

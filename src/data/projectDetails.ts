@@ -604,7 +604,8 @@ export const projectDetails: Record<string, ProjectDetails> = {
       },
     ],
     links: [
-      { label: { en: "Live page", zh: "在线页面" }, url: "https://howellwang04.github.io/Mooncake-Webpage/" },
+      { label: { en: "Open the 3D scene", zh: "打开三维场景" }, url: "https://howellwang04.github.io/Mooncake-Project-Demo/" },
+      { label: { en: "Project files", zh: "项目资料" }, url: "https://howellwang04.github.io/Mooncake-Webpage/" },
     ],
   },
 };
