@@ -57,8 +57,8 @@ Jun 2026  ·  Solo Project  ·  Unity, ESP32, C/C++, Arduino
 
 Mar 2026  ·  Solo Project  ·  Unreal Engine
 
-* Reconstructed a Three Gorges riverbank, wooden boat, and river trackers using historical and location references. Composed the scene around the towline to show how workers hauled boats upstream.
-* Developed cliff and riverbank materials and used height fog, lighting, and color grading to give the gorge depth.
+* Assembled a Three Gorges river scene from historical and location references, combining a canyon environment pack with library models for the boat and pier. Framed the scene with cinematic cameras.
+* Adjusted height fog, sky atmosphere, and color grading for depth, and explored the tracker in AI-assisted concept art.
 
 
 ### Desert Restoration Simulator  |  Land Management Game Prototype
@@ -77,7 +77,7 @@ Jan 2026  ·  Solo Developer, Gameplay Designer, and Art Director  ·  Unity 6, 
 
 * Analyzed implicit guidance, environmental storytelling, and player attachment in FAR Lone Sails; published in Lecture Notes in Education Psychology and Public Media, vol. 18, pp. 194 to 199.
 
-[Publication and DOI](https://www.ewadirect.com/proceedings/lnep/article/view/5390)
+[Publication and DOI](https://lnep.ewaoa.com/article/view/5390)
 
 
 ## Honors & Awards

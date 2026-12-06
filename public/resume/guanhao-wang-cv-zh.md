@@ -74,7 +74,7 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 * 分析 FAR Lone Sails 的隐性引导、环境叙事与玩家情感联系；论文发表于 Lecture Notes in Education Psychology and Public Media，第 18 卷，第 194 至 199 页。
 
-[论文与 DOI](https://www.ewadirect.com/proceedings/lnep/article/view/5390)
+[论文与 DOI](https://lnep.ewaoa.com/article/view/5390)
 
 ## 技能与语言
 

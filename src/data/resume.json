@@ -86,8 +86,8 @@
             "title": "Against the Current  |  3D Environment Study",
             "meta": "Mar 2026  ·  Solo Project  ·  Unreal Engine",
             "bullets": [
-              "Reconstructed a Three Gorges riverbank, wooden boat, and river trackers using historical and location references. Composed the scene around the towline to show how workers hauled boats upstream.",
-              "Developed cliff and riverbank materials and used height fog, lighting, and color grading to give the gorge depth."
+              "Assembled a Three Gorges river scene from historical and location references, combining a canyon environment pack with library models for the boat and pier. Framed the scene with cinematic cameras.",
+              "Adjusted height fog, sky atmosphere, and color grading for depth, and explored the tracker in AI-assisted concept art."
             ]
           },
           {
@@ -112,7 +112,7 @@
             "links": [
               {
                 "label": "Publication and DOI",
-                "url": "https://www.ewadirect.com/proceedings/lnep/article/view/5390"
+                "url": "https://lnep.ewaoa.com/article/view/5390"
               }
             ]
           }
@@ -278,7 +278,7 @@
             "links": [
               {
                 "label": "论文与 DOI",
-                "url": "https://www.ewadirect.com/proceedings/lnep/article/view/5390"
+                "url": "https://lnep.ewaoa.com/article/view/5390"
               }
             ]
           }

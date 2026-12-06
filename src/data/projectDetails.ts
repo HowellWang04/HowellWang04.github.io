@@ -275,27 +275,27 @@ export const projectDetails: Record<string, ProjectDetails> = {
       {
         name: "Unreal Engine",
         use: {
-          en: "Blockout, cliff and ground materials, vegetation, height fog, sky atmosphere, and color grading.",
-          zh: "场景白盒、崖壁与地面材质、植被、高度雾、天空大气与调色。",
+          en: "Scene assembly from a canyon environment pack and library models, cinematic cameras, height fog, sky atmosphere, and color grading.",
+          zh: "用峡谷环境资源包和资源库模型组装场景，电影摄像机取景，高度雾、天空大气与调色。",
         },
       },
     ],
     contributions: [
       {
-        en: "Built a 3D environment study of the Three Gorges and the river trackers who hauled wooden boats upstream. It began on a visit to Chongqing with my mother, where I watched performers haul towropes and sing trackers' work songs.",
-        zh: "以三峡和拉着木船逆流而上的纤夫为题材制作三维环境习作。起因是和母亲去重庆时，看到表演者拉着纤绳、唱着纤夫号子。",
+        en: "Assembled a 3D environment study of the Three Gorges and the river trackers who hauled wooden boats upstream, combining a canyon environment pack with library models for the boat and pier. It began on a visit to Chongqing with my mother, where I watched performers haul towropes and sing trackers' work songs.",
+        zh: "以三峡和拉着木船逆流而上的纤夫为题材组装三维环境习作，结合峡谷环境资源包和资源库里的船与码头模型。起因是和母亲去重庆时，看到表演者拉着纤绳、唱着纤夫号子。",
       },
       {
         en: "Told the story through the space itself. A narrow bank leaves little room to move, the figures lean in the direction of the pull, and the towline gives the eye a path from the workers on land to the boat on the water.",
         zh: "用空间本身讲故事。狭窄的河岸几乎没有活动的余地，人物朝着拉纤的方向前倾，纤绳把视线从岸上的纤夫引向水面上的船。",
       },
       {
-        en: "Blocked out three large shapes first, the cliffs, the open river and the boat, under high contrast lighting so each silhouette reads before the warmer grade is introduced.",
-        zh: "先用白盒确立崖壁、开阔的江面和船三个大形体，并用高对比光照检查每个剪影，之后才加入偏暖的调色。",
+        en: "Arranged the scene around three large shapes, the cliffs, the open river and the boat, and checked them in high contrast views so each silhouette reads before the warmer grade is introduced.",
+        zh: "围绕崖壁、开阔的江面和船三个大形体布置场景，先在高对比的视角下检查每个剪影，之后才加入偏暖的调色。",
       },
       {
-        en: "Built the cliff material from a world projected texture masked by vertex color, followed by a detail pass and a distance overlay. At river level, small plants and uneven ground mark the transition from water to rock.",
-        zh: "崖壁材质采用世界空间投射的纹理，以顶点色作遮罩，再叠加细节层与远景叠加层。在江面高度，小型植物与起伏的地面衔接水面和岩石。",
+        en: "Studied the pack's cliff material, which projects a texture in world space masked by vertex color, then adds a detail pass and a distance overlay. Added scanned cliffs from Megascans and Fab. At river level, small plants and uneven ground mark the transition from water to rock.",
+        zh: "研究资源包自带的崖壁材质，它以世界空间投射纹理、用顶点色作遮罩，再叠加细节层与远景叠加层。另外加入了 Megascans 和 Fab 的扫描崖壁。在江面高度，小型植物与起伏的地面衔接水面和岩石。",
       },
       {
         en: "Explored the tracker through pose studies and AI-assisted character exploration. A forward lean and bent knees suggest the weight of the pull, and the head wrap and rope give the figure a clear silhouette against the rock.",
