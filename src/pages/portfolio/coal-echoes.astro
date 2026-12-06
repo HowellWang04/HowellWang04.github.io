@@ -166,11 +166,42 @@ const aiTree = aiWorkflow.tree.map((row, index, rows) => {
   return { ...row, guides };
 });
 
+// How the 1980 group photo was made, shown in the gate chapter as one print whose picture goes through the four
+// stages in place. The first three share the render's framing. The last, the finished print, is the middle of that
+// frame (the window set in .ce-making-layer.is-print), so the picture closes in on the window before the print
+// fades in. tool: what did that stage.
+const gateMaking = {
+  title: { en: "How the 1980 photo was made", zh: "这张 1980 年的合影是怎么做的" },
+  stages: [
+    {
+      src: asset("making-render"), tool: "Unity HDRP",
+      name: { en: "Shoot the gate", zh: "实拍大门" },
+      text: { en: "The background is a real shot of the game scene, dressed back to 1980 first. The gate gets fresh paint, the dunes and dead grass go, and a hand-painted banner hangs between the pillars.", zh: "背景是在游戏场景里实拍的。拍之前先把场景换回 1980 年的样子，大门刷上新漆，沙丘和枯草清掉，门柱之间挂上手写横幅。" },
+    },
+    {
+      src: asset("making-generated"), tool: "Claude Code · Codex MCP",
+      name: { en: "Add the workers", zh: "生成人物" },
+      text: { en: "Claude Code passes the shot to GPT image generation through the Codex MCP, asking it to keep the picture as it is and add only twelve new workers under the banner. Three versions come back and I pick one.", zh: "Claude Code 通过 Codex MCP 把这张图交给 GPT 生图，要求画面保持原样，只在横幅下加上十二名新职工。一次出三张，我从里面挑一张。" },
+    },
+    {
+      src: asset("making-composite"), tool: "Python · OpenCV",
+      name: { en: "Keep only the people", zh: "只留人物" },
+      text: { en: "Even when asked not to, image generation repaints the whole frame. A script lines the result up with the original shot and pastes back only the people and their shadows, so the gate and the banner are still the game's own pixels.", zh: "即使这样要求，生图还是会把整张画面重画一遍。脚本把生成图和原图对齐，只把人物和脚下的影子贴回去，大门和横幅还是游戏里拍下的原样。" },
+    },
+    {
+      src: asset("group-photo"), tool: "Python · NumPy · Pillow",
+      name: { en: "Age the print", zh: "做旧成片" },
+      text: { en: "A second script crops in to the view of a standard lens, then prints it as an old photo in black and white, with fading, grain, dust, creases and the date written in the corner.", zh: "另一个脚本先裁成标准镜头的视角，再做成黑白旧照，加上褪色、颗粒、灰尘、折痕和角落里手写的日期。" },
+    },
+  ],
+};
+
 // One entry per contribution group, in the same order: the sticker beside its heading, its clips and the PDF pages
 // that break it down. The page shows how each part plays; how it was made stays in the PDF, so the two do not repeat.
 // Clips sit two to a row, or across the card when wide.
 // flow: the figures are numbered steps of one process, joined by arrows (see .ce-figures.is-flow).
-const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?: boolean; echoTypes?: boolean; flow?: boolean; pdf: string; figures: Figure[] }[] = [
+// making: the gate chapter also shows how its 1980 photo was made (see gateMaking).
+const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?: boolean; echoTypes?: boolean; flow?: boolean; making?: boolean; pdf: string; figures: Figure[] }[] = [
   { sticker: "sticker-MinerHelmet", route: true, pdf: "4", figures: [] },
   {
     sticker: "sticker-RidgeNight",
@@ -234,6 +265,7 @@ const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?:
   },
   {
     stamp: "stamp-Postmark1980",
+    making: true,
     pdf: "8",
     figures: [
       { src: asset("group-photo"), en: "Grandpa's photo, 3 October 1980. It comes with the diary.", zh: "外公的合影，1980 年 10 月 3 日，和日记一起找到。" },
@@ -415,6 +447,45 @@ const sections = [
               </div>
             )}
 
+            {chapter.making && (
+              <div class="ce-making" data-making>
+                <h3 class="ce-pipe-title"><LocalizedText {...gateMaking.title} /></h3>
+                <div class="ce-making-print">
+                  <div class="ce-making-frame" data-making-frame>
+                    <div class="ce-making-sheet" data-making-sheet>
+                      {gateMaking.stages.map((stage, stageIndex) => (
+                        <img class:list={["ce-making-layer", stageIndex === gateMaking.stages.length - 1 && "is-print"]} src={stage.src} alt="" loading="lazy" data-making-layer />
+                      ))}
+                    </div>
+                  </div>
+                  <div class="ce-scrub ce-making-bar" data-making-bar>
+                    <button type="button" class="ce-scrub-play" data-making-play aria-label="Play or pause">
+                      <svg class="ce-icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="0.6" /><rect x="7.2" y="1.5" width="2.8" height="9" rx="0.6" /></svg>
+                      <svg class="ce-icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" /></svg>
+                    </button>
+                    <ol class="ce-making-steps">
+                      {gateMaking.stages.map((stage, stageIndex) => (
+                        <li>
+                          <button type="button" class:list={["ce-making-step", stageIndex === 0 && "is-on is-now"]} data-making-step>
+                            <span class="ce-step-num">{String(stageIndex + 1).padStart(2, "0")}</span>
+                            <span><LocalizedText {...stage.name} /></span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div class="ce-making-notes">
+                    {gateMaking.stages.map((stage, stageIndex) => (
+                      <p class:list={["ce-making-note", stageIndex === 0 && "is-on"]} data-making-note>
+                        <span class="ce-making-tool">{stage.tool}</span>
+                        <LocalizedText {...stage.text} />
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <a class="ce-pdf-link" href={`${project.portfolioPdf}#page=${chapter.pdf.split("–")[0]}`} target="_blank" rel="noopener noreferrer">
               <LocalizedText en={`Full breakdown in the portfolio PDF · p. ${pages}`} zh={`完整拆解见作品集 PDF 第 ${pages} 页`} /> <span aria-hidden="true">↗</span>
             </a>
@@ -515,6 +586,63 @@ const sections = [
       clips.forEach((video) => watcher!.observe(video));
     }
     document.querySelectorAll<HTMLElement>("[data-scrub]").forEach(setupScrub);
+    setupMaking();
+  }
+
+  // The print that shows how the group photo was made: its picture goes through the stages while it is on screen.
+  // Choosing a step holds the picture there, and the button starts it going again. Readers who ask for less motion
+  // start with it held.
+  let makingTimer: number | undefined;
+  let makingWatcher: IntersectionObserver | undefined;
+
+  function setupMaking() {
+    clearTimeout(makingTimer);
+    makingWatcher?.disconnect();
+    const root = document.querySelector<HTMLElement>("[data-making]");
+    if (!root) return;
+    const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-making-${name}]`)];
+    const layers = all("layer");
+    const steps = all("step");
+    const notes = all("note");
+    const [frame] = all("frame");
+    const [sheet] = all("sheet");
+    const [bar] = all("bar");
+    const [toggle] = all("play");
+    const last = steps.length - 1;
+    let stage = 0;
+    let onScreen = false;
+    let held = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const show = (next: number) => {
+      stage = next;
+      layers.forEach((layer, index) => layer.classList.toggle("is-on", index <= stage));
+      steps.forEach((step, index) => {
+        step.classList.toggle("is-on", index <= stage);
+        step.classList.toggle("is-now", index === stage);
+        step.setAttribute("aria-current", index === stage ? "step" : "false");
+      });
+      notes.forEach((note, index) => note.classList.toggle("is-on", index === stage));
+      // the finished print is the middle of the frame, so the picture closes in on it
+      sheet.classList.toggle("is-cropped", stage === last);
+    };
+    const run = () => {
+      clearTimeout(makingTimer);
+      const playing = onScreen && !held;
+      root.classList.toggle("is-playing", playing);
+      bar.classList.toggle("is-paused", held);
+      if (!playing) return;
+      // the finished print stays a little longer before the picture starts over
+      const hold = stage === last ? 5200 : 3400;
+      root.style.setProperty("--hold", `${hold}ms`);
+      makingTimer = window.setTimeout(() => { show(stage === last ? 0 : stage + 1); run(); }, hold);
+    };
+
+    steps.forEach((step, index) => step.addEventListener("click", () => { held = true; show(index); run(); }));
+    toggle.addEventListener("click", () => { held = !held; run(); });
+    makingWatcher = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); }, { threshold: 0.4 });
+    makingWatcher.observe(frame);
+    show(0);
+    run();
   }
 
   // The bar under a longer clip: play or pause, drag to any moment, and the time.
@@ -1400,6 +1528,177 @@ const sections = [
     font-size: 1.3rem;
     line-height: 1.3;
     opacity: 0.85;
+  }
+
+  /* ── How the group photo was made: one print taped to the card, and its picture goes through the four stages in
+     place. Under it the steps in a row, each with a line that fills while its stage is showing, and the note for
+     the stage on show in the handwriting. ── */
+
+  .ce-making { margin-top: 2.75rem; }
+  .ce-making .ce-pipe-title { margin-top: 0; }
+
+  .ce-making-print {
+    --ce-print: #fffdf8;
+    position: relative;
+    margin-top: 1.5rem;
+    padding: 0.7rem 0.7rem 1rem;
+    background: var(--ce-print);
+    border: 1px solid color-mix(in srgb, var(--ink-line) 16%, transparent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 16px -8px rgb(0 0 0 / 0.3);
+    rotate: -0.3deg;
+  }
+
+  :global(html[data-theme="dark"]) .ce-making-print { --ce-print: color-mix(in oklch, var(--paper) 86%, white); }
+
+  .ce-making-print::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: -0.75rem;
+    left: 50%;
+    width: 5.5rem;
+    height: 1.5rem;
+    translate: -50% 0;
+    rotate: 2deg;
+    background: var(--ce-tape) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .ce-making-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.125rem;
+  }
+
+  /* The sheet grows around the point that keeps the print's window in the frame: the window starts 6.9% in and
+     11.6% down and is 80% of the frame each way, so 1.25 times larger it fills the frame. */
+  .ce-making-sheet {
+    position: absolute;
+    inset: 0;
+    transform-origin: 34.5% 58%;
+    transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .ce-making-sheet.is-cropped { transform: scale(1.25); }
+
+  .ce-making-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+
+  /* the render stays under the others, so the picture never fades to nothing when it starts over */
+  .ce-making-layer:first-child,
+  .ce-making-layer.is-on { opacity: 1; }
+
+  .ce-making-layer.is-print { inset: 11.6% auto auto 6.9%; width: 80%; height: 80%; }
+  /* the print comes up once the picture has closed in */
+  .ce-making-layer.is-print.is-on { transition-delay: 500ms; }
+
+  .ce-making-bar { align-items: flex-start; margin: 0.9rem 0.2rem 0; }
+
+  .ce-making-steps {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem 0.9rem;
+  }
+
+  .ce-making-step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding-bottom: 0.6rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+    opacity: 0.55;
+    transition: opacity 200ms ease;
+  }
+
+  .ce-making-step.is-on,
+  .ce-making-step:hover,
+  .ce-making-step:focus-visible { opacity: 1; }
+
+  .ce-making-step .ce-step-num {
+    background: var(--ce-print);
+    color: inherit;
+    transition: background-color 300ms ease, color 300ms ease;
+  }
+
+  .ce-making-step.is-on .ce-step-num { background: oklch(var(--a)); color: var(--paper); }
+
+  /* the line under a step: full once its stage has been shown, filling while it is the one on show */
+  .ce-making-step::before,
+  .ce-making-step::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink-line) 22%, transparent);
+  }
+
+  .ce-making-step::after { background: oklch(var(--a)); transform-origin: left; transform: scaleX(0); }
+  .ce-making-step.is-on::after { transform: scaleX(1); }
+  .ce-making.is-playing .ce-making-step.is-now::after { animation: ce-making-fill var(--hold, 3400ms) linear both; }
+
+  @keyframes ce-making-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* The notes share one place, so the print keeps its height as they change. */
+  .ce-making-notes { display: grid; margin: 0.9rem 0.2rem 0; }
+
+  .ce-making-note {
+    grid-area: 1 / 1;
+    font-family: var(--font-hand);
+    font-size: 1.3rem;
+    line-height: 1.3;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 350ms ease, visibility 0s 350ms;
+  }
+
+  .ce-making-note.is-on { opacity: 0.9; visibility: visible; transition: opacity 350ms ease 150ms, visibility 0s; }
+
+  .ce-making-tool {
+    display: inline-block;
+    margin-right: 0.6rem;
+    padding: 0.1rem 0.45rem;
+    border: 1.5px solid currentColor;
+    border-radius: 0.25rem;
+    color: oklch(var(--a));
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 0.25em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    .ce-making-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ce-making-sheet,
+    .ce-making-layer,
+    .ce-making-note { transition: none; }
   }
 
   /* ── Night: the moon over the ridges, with stars above. ── */
