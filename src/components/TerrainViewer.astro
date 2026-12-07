@@ -69,14 +69,13 @@ const pieces = [
         <button type="button" class="tv-back" data-detail-back><span aria-hidden="true">←</span> <LocalizedText en="Whole map" zh="返回全图" /></button>
         <p class="tv-close-title">
           <b><LocalizedText en="Close-up, east of the plant" zh="特写，厂区东侧" /></b>
-          <span><LocalizedText en="800 × 1,200 m · 4 m grid · height ×2.4 · low light from the west" zh="800 × 1200 米 · 4 米精度 · 高度放大 2.4 倍 · 西边低角度侧光" /></span>
         </p>
         <div class="tv-toggle">
           <button type="button" data-close="0" aria-pressed="true"><LocalizedText en="Before repair" zh="修复前" /></button>
           <button type="button" data-close="1" aria-pressed="false"><LocalizedText en="After repair" zh="修复后" /></button>
         </div>
       </div>
-      <p class="tv-detail-note"><LocalizedText en="Before, a straight line runs down the slope along the inner edge of the solver's band. After, the bend is spread over 100 m and the line is gone. The ground moved by 4.3 m at most." zh="修复前，过渡带内边缘有一条笔直的线顺着山坡往下。修复后，这处折弯摊开到 100 米宽，线消失了。地面最多只动了 4.3 米。" /></p>
+      <p class="tv-detail-note"><LocalizedText en="At the scale of the whole map most creases are too small to see, so this view zooms in. Before, a straight line runs down the slope along the inner edge of the solver's band. After, the bend is spread over 100 m and the line is gone. The ground moved by 4.3 m at most." zh="在全图的比例尺下，大部分折痕小到看不出来，所以这里放大来看。修复前，过渡带内边缘有一条笔直的线顺着山坡往下。修复后，这处折弯摊开到 100 米宽，线消失了。地面最多只动了 4.3 米。" /></p>
     </div>
   </div>
 </div>
@@ -275,7 +274,6 @@ const pieces = [
   .tv-view.is-detail .tv-legend { visibility: hidden; }
 
   .tv-close-title { display: grid; gap: 0.1rem; }
-  .tv-close-title span { font-size: 0.8rem; opacity: 0.7; }
 
   .tv-toggle {
     display: inline-flex;
