@@ -38,7 +38,7 @@ const splitEntry = (entry: { title: string; meta?: string }) => {
           <div class="resume-links" data-reveal>
             {resume.links.map((link) => <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
           </div>
-          <p class="resume-summary" data-reveal>{resume.summary}</p>
+          {resume.summary && <p class="resume-summary" data-reveal>{resume.summary}</p>}
         </header>
 
         {resume.sections.map((section) => (
@@ -77,7 +77,8 @@ const splitEntry = (entry: { title: string; meta?: string }) => {
 </section>
 
 <style>
-  .resume-page { width: 100%; }
+  /* The bottom padding keeps the last section off the footer rule. */
+  .resume-page { width: 100%; padding-bottom: 3rem; }
   .resume-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; margin-bottom: 2.5rem; }
   .resume-downloads { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   .resume-intro { padding-bottom: 1.75rem; }
@@ -86,11 +87,12 @@ const splitEntry = (entry: { title: string; meta?: string }) => {
   .resume-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; font-size: 0.875rem; }
   .resume-links a { color: oklch(var(--a)); text-decoration: underline; text-underline-offset: 0.2em; }
   .resume-links a:hover { opacity: 0.75; }
+  .resume-intro .resume-links { margin-top: 0.375rem; }
   .resume-summary { margin-top: 1.25rem; line-height: 1.75; }
-  .resume-section { margin-top: 2.5rem; }
+  .resume-section { margin-top: 3rem; }
   /* Courier Prime caps with wide tracking read as labels, so the entries below carry the weight. */
   .resume-section-title { padding-bottom: 0.625rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(var(--a)); }
-  .resume-entries { display: grid; gap: 1.5rem; padding-top: 1.25rem; }
+  .resume-entries { display: grid; gap: 1.75rem; padding-top: 1.25rem; }
   .resume-entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.125rem 1.5rem; }
   /* Entry names use the body face; long monospace names crowded the line. FangYuanTi carries the Chinese. */
   .resume-entry-name { font-family: var(--font-body); font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
@@ -101,7 +103,8 @@ const splitEntry = (entry: { title: string; meta?: string }) => {
   .resume-bullets li::marker { color: oklch(var(--a) / 0.6); }
   .resume-skill { display: grid; grid-template-columns: 11rem 1fr; gap: 0.25rem 1.5rem; align-items: baseline; }
   .resume-skill .resume-entry-name { font-size: 1rem; }
-  .resume-section:has(.resume-skill) .resume-entries { gap: 0.75rem; }
+  /* Lists of one line items (honors, skills) sit closer than entries with details. */
+  .resume-entries:not(:has(.resume-meta, .resume-bullets)) { gap: 0.875rem; }
   @media (max-width: 640px) {
     .resume-skill { grid-template-columns: 1fr; }
   }
