@@ -1,0 +1,444 @@
+---
+// The Coal Echoes level map: the real terrain around the playable area drawn in pencil contours, the plant, the
+// roads and the cableway, a marker where each of the four levels and the ending starts, and a clip of each taped
+// beside it. It is turned the same way as the pencil mountain road map the player finds in room 207, so the
+// plant sits low on the left and the cableway climbs to the ridge on the right.
+// The geometry is exported from the game project by tools/export_level_map.py (metres, y down).
+import LocalizedText from "./LocalizedText.astro";
+import map from "../data/coalEchoesLevelMap.json";
+
+type Stop = {
+  stage: { en: string; zh: string };
+  src: string;
+  clip?: string;
+  // the map point the level starts at, and where its card sits (centre, metres on the map)
+  at: keyof typeof map.points;
+  card: [number, number];
+  // where the marker sits off that place, in metres, when it would cover what is framed there; a short pin joins them
+  pin?: [number, number];
+  // the marker is moved off without a pin, where the pin would have to cross something else on the map
+  loose?: boolean;
+  // the ending is marked with the circled cross from the road map, not a number
+  mark?: string;
+  // where its dashed line meets the clip, when the nearest point would run it through a label or the tape
+  to?: [number, number];
+};
+const { stops } = Astro.props as { stops: Stop[] };
+
+const { width: W, height: H } = map;
+const pct = ([x, y]: number[]) => `left: ${(x / W) * 100}%; top: ${(y / H) * 100}%`;
+const marker = (stop: Stop) => {
+  const [x, y] = map.points[stop.at];
+  return stop.pin ? [x + stop.pin[0], y + stop.pin[1]] : [x, y];
+};
+
+// Place names written on the map in pencil, as on the road map in the game. at: map point; dx, dy: offset in metres;
+// side: which way the text runs from that point.
+const labels = [
+  { at: [296, 526], dx: 0, dy: 0, side: "centre", en: "Plant", zh: "厂区", turn: 37 },
+  { at: map.points.start, dx: 2, dy: 22, side: "right", en: "Gate", zh: "大门" },
+  { at: map.points.dorm, dx: -20, dy: -14, side: "left", en: "Dorm", zh: "宿舍" },
+  { at: [248, 578], dx: 0, dy: 0, side: "centre", en: "Main road", zh: "主路", turn: 37 },
+  { at: map.points.lower, dx: 0, dy: 24, side: "centre", en: "Lower station", zh: "下站" },
+  { at: map.points.upper, dx: 0, dy: 24, side: "centre", en: "Upper station", zh: "上站" },
+  { at: map.points.lookout, dx: 0, dy: -26, side: "left", en: `Ridge +${map.rise.lookout} m`, zh: `山脊 +${map.rise.lookout} 米` },
+];
+
+// Each tower as a small pylon standing just under the cable, clear of it: its top sits below the line by the gap
+// plus however far the line drops across the pylon's width. Where that would put it on a level's marker or the place
+// a level starts (tower 1, by the coal yard), it stands above the line instead.
+const cable = [map.stations[0], ...map.towers.map((tower) => tower.p), map.stations[1]];
+const markers = stops.flatMap((stop) => [marker(stop), map.points[stop.at]]);
+const towers = map.towers.map(({ n, p: [x, y] }) => {
+  const [ax, ay] = cable[n - 1];
+  const [bx, by] = cable[n + 1];
+  const clear = 4 + 5 * Math.abs((by - ay) / (bx - ax));
+  const below = y + clear;
+  const blocked = markers.some(([mx, my]) => Math.hypot(mx - x, my - (below + 9)) < 24);
+  return { n, x, y: blocked ? y - clear - 19 : below };
+});
+
+// A dashed line from each level's marker to the nearest point on the edge of its clip. The clip sits above the
+// card's centre by half the caption under it; the end is tucked 2 m under the clip's edge.
+const shot = { w: 0.185 * W, lift: 14 };
+const leader = (stop: Stop) => {
+  const [x, y] = marker(stop);
+  const [cx, cy] = [stop.card[0], stop.card[1] - shot.lift];
+  const [hw, hh] = [shot.w / 2 - 2, (shot.w * 9) / 32 - 2];
+  const clamp = (v: number, c: number, h: number) => Math.min(c + h, Math.max(c - h, v));
+  return [x, y, ...(stop.to ?? [clamp(x, cx, hw), clamp(y, cy, hh)])];
+};
+
+// North points right and a little up; the arrow is drawn pointing up, then turned.
+const northTurn = 90 - map.north;
+---
+
+<figure class="lm">
+  <div class="lm-map">
+   <div class="lm-plot" style={`aspect-ratio: ${W} / ${H}`}>
+    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs>
+        <!-- A light wobble, so the lines read as drawn by hand rather than plotted. -->
+        <filter id="lm-pencil" x="-2%" y="-2%" width="104%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
+          <feDisplacementMap in="SourceGraphic" scale="2.2" />
+        </filter>
+        <!-- The pencil fades out towards the edges of the map instead of stopping at a hard line. -->
+        <linearGradient id="lm-fade-x"><stop offset="0" stop-color="#000" /><stop offset="0.05" stop-color="#fff" /><stop offset="0.95" stop-color="#fff" /><stop offset="1" stop-color="#000" /></linearGradient>
+        <linearGradient id="lm-fade-y" x2="0" y2="1"><stop offset="0" stop-color="#000" /><stop offset="0.07" stop-color="#fff" /><stop offset="0.93" stop-color="#fff" /><stop offset="1" stop-color="#000" /></linearGradient>
+        <mask id="lm-mask-x" maskContentUnits="userSpaceOnUse"><rect width={W} height={H} fill="url(#lm-fade-x)" /></mask>
+        <mask id="lm-mask-y" maskContentUnits="userSpaceOnUse"><rect width={W} height={H} fill="url(#lm-fade-y)" /></mask>
+        <marker id="lm-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 1 L8 5 L1 9" />
+        </marker>
+      </defs>
+
+      <g mask="url(#lm-mask-x)"><g mask="url(#lm-mask-y)">
+        <g class="lm-pencil" filter="url(#lm-pencil)">
+          <path class="lm-contour" d={map.contours.minor} />
+          <path class="lm-contour is-major" d={map.contours.major} />
+          <path class="lm-road" d={map.roads} />
+        </g>
+      </g></g>
+      <g class="lm-pencil" filter="url(#lm-pencil)">
+        <!-- The plant is framed by its wall, not drawn building by building; the open south-west side is dashed. -->
+        <path class="lm-plant" d={map.plant.area} />
+        <path class="lm-wall" d={map.plant.wall} />
+        <path class="lm-wall is-open" d={map.plant.open} />
+        <path class="lm-building" d={map.plant.dorm} />
+        <path class="lm-frame" d={map.plant.frames} />
+        <path class="lm-building is-headframe" d={map.headframe} />
+        {map.stations.map(([x, y]) => <rect class="lm-station" x={x - 8} y={y - 8} width="16" height="16" />)}
+      </g>
+
+      {stops.filter((stop) => stop.pin && !stop.loose).map((stop) => {
+        const [x, y] = map.points[stop.at];
+        const [mx, my] = marker(stop);
+        return <g class="lm-pin"><line x1={x} y1={y} x2={mx} y2={my} /><circle cx={x} cy={y} r="2.2" /></g>;
+      })}
+
+      {stops.map((stop) => {
+        const [x1, y1, x2, y2] = leader(stop);
+        return <line class="lm-leader" x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+
+      <!-- The cableway the player rides up in level 3, an arrow at each tower pointing uphill. -->
+      <path class="lm-cable" d={map.cable} marker-mid="url(#lm-arrow)" />
+
+      {towers.map(({ n, x, y }) => (
+        <g class="lm-tower" transform={`translate(${x} ${y})`}>
+          <!-- two legs, a cross-arm on top, a base, and one tall cross brace whose four ends sit on the legs -->
+          <path d="M-5 18 L-1.6 0 M5 18 L1.6 0 M-3.2 0 H3.2 M-6 18 H6 M-2.36 4 L4.24 14 M2.36 4 L-4.24 14" />
+          <text x="8" y="17">{n}</text>
+        </g>
+      ))}
+    </svg>
+
+    <!-- Place names, in the typewriter face so they switch language with the page. -->
+    {labels.map((label) => (
+      <span class:list={["lm-label", `is-${label.side}`]} style={`${pct([label.at[0] + label.dx, label.at[1] + label.dy])}; --turn: ${label.turn ?? 0}deg`}>
+        <LocalizedText en={label.en} zh={label.zh} />
+      </span>
+    ))}
+
+    <!-- One marker where each level starts: its number, or the circled cross on the ridge for the ending. -->
+    {stops.map((stop, index) => (
+      <span class:list={["lm-node", stop.mark && "is-mark"]} style={pct(marker(stop))}>
+        {stop.mark ?? String(index + 1).padStart(2, "0")}
+      </span>
+    ))}
+
+    <div class="lm-north" style={`--turn: ${northTurn}deg`} aria-hidden="true">
+      <svg viewBox="0 0 24 40"><path d="M12 2 L18 30 L12 25 L6 30 Z" /></svg>
+      <span>N</span>
+    </div>
+    <!-- 100 m at the map's own scale, so it stays true at any width. -->
+    <span class="lm-scale" style={`width: ${(100 / W) * 100}%`} aria-hidden="true"><i></i>100 m</span>
+   </div>
+
+    <!-- The clips, laid over the map beside the place each level starts. -->
+    <ol class="lm-cards">
+      {stops.map((stop, index) => (
+        <li class="lm-card" style={pct(stop.card)}>
+          <div class="lm-shot">
+            {stop.clip
+              ? <video class="ce-clip" src={stop.clip} poster={stop.src} muted loop playsinline preload="none" data-clip aria-label={stop.stage.en}></video>
+              : <img src={stop.src} alt="" loading="lazy" />}
+          </div>
+          <p class="lm-stage"><LocalizedText {...stop.stage} /></p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</figure>
+
+<style>
+  .lm {
+    --lm-ink: var(--paper-ink);
+    --lm-route: #b5694a;
+    margin: 1.75rem calc(0.75rem - clamp(1.25rem, 3vw, 2.5rem)) 0;
+    container-type: inline-size;
+  }
+
+  :global(html[data-theme="dark"]) .lm { --lm-route: #d68f6c; }
+
+  .lm-map {
+    position: relative;
+    width: 100%;
+    color: var(--lm-ink);
+  }
+
+  .lm-plot { position: relative; }
+
+  .lm-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* ── Pencil: thin graphite lines, the index contours a little heavier. ── */
+
+  .lm-pencil * { vector-effect: non-scaling-stroke; }
+
+  .lm-contour {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.7;
+    stroke-opacity: 0.22;
+    stroke-linejoin: round;
+  }
+
+  .lm-contour.is-major { stroke-width: 1.1; stroke-opacity: 0.4; }
+
+  .lm-road {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.5;
+    stroke-opacity: 0.16;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: none;
+  }
+
+  .lm-plant { fill: currentColor; fill-opacity: 0.05; stroke: none; }
+
+  .lm-wall {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-opacity: 0.7;
+    stroke-linejoin: round;
+  }
+
+  .lm-wall.is-open { stroke-dasharray: 5 4; stroke-opacity: 0.45; }
+
+  .lm-building {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-opacity: 0.8;
+  }
+
+  /* The gate and the dormitory, framed in the accent like the level markers. */
+  .lm-frame {
+    fill: none;
+    stroke: var(--lm-route);
+    stroke-width: 1.6;
+    stroke-dasharray: 4 3;
+  }
+
+  #lm-arrow path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+
+  .lm-station {
+    fill: var(--paper);
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+
+  .lm-tower path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: butt;
+    stroke-linejoin: round;
+    stroke-opacity: 0.85;
+    vector-effect: non-scaling-stroke;
+  }
+  .lm-tower text { font: 600 11px var(--font-heading); fill: currentColor; fill-opacity: 0.75; }
+
+  .lm-cable {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lm-leader {
+    stroke: var(--lm-route);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lm-pin line { stroke: var(--lm-route); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .lm-pin circle { fill: var(--lm-route); }
+
+  /* ── Things over the map, placed by their centre. ── */
+
+  .lm-label,
+  .lm-node,
+  .lm-north { position: absolute; translate: -50% -50%; }
+
+  .lm-label {
+    font-family: var(--font-heading);
+    font-size: clamp(0.62rem, 1.05cqw, 0.85rem);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0.8;
+    rotate: var(--turn);
+    pointer-events: none;
+  }
+
+  .lm-label.is-right { translate: 0 -50%; }
+  .lm-label.is-left { translate: -100% -50%; }
+
+  .lm-node {
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: clamp(1.05rem, 1.75cqw, 1.4rem);
+    height: clamp(1.05rem, 1.75cqw, 1.4rem);
+    border-radius: 50%;
+    background: var(--lm-route);
+    color: var(--paper);
+    font: 700 clamp(0.5rem, 0.85cqw, 0.65rem) / 1 var(--font-heading);
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+
+  /* The ending: a cross in a pencil circle, as the road map marks the ridge. */
+  .lm-node.is-mark {
+    background: var(--paper);
+    color: var(--lm-route);
+    border: 2px solid var(--lm-route);
+    font-size: clamp(0.8rem, 1.4cqw, 1.05rem);
+  }
+
+  .lm-cards { position: absolute; inset: 0; pointer-events: none; }
+
+  .lm-card {
+    position: absolute;
+    z-index: 3;
+    width: 18.5%;
+    translate: -50% -50%;
+    pointer-events: auto;
+  }
+
+  .lm-shot {
+    position: relative;
+  }
+
+  /* One strip of the game's note tape across the top of each clip. */
+  .lm-shot::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: -0.55rem;
+    left: 50%;
+    width: 38%;
+    height: 1.1rem;
+    translate: -50% 0;
+    rotate: -3deg;
+    background: var(--ce-tape) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .lm-shot > * {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.25rem;
+    background: var(--ink-line);
+  }
+
+  /* The edge is drawn over the clip, so a video layer landing on a half pixel can't leave a light seam inside it. */
+  .lm-shot::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.25rem;
+    pointer-events: none;
+  }
+
+  .lm-stage {
+    margin-top: 0.35rem;
+    text-align: center;
+    font-size: clamp(0.7rem, 1.15cqw, 0.95rem);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  /* Pointing at a card enlarges its clip, tape and all. Only with a mouse. */
+  @media (hover: hover) {
+    .lm-card:hover { z-index: 4; }
+    .lm-card:hover .lm-shot { scale: 1.6; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lm-shot { transition: scale 320ms cubic-bezier(0.2, 1, 0.3, 1); }
+  }
+
+  .lm-north {
+    left: 6%;
+    top: 10%;
+    display: grid;
+    justify-items: center;
+    width: clamp(1.4rem, 2.6cqw, 2rem);
+    font: 700 clamp(0.7rem, 1.1cqw, 0.9rem) / 1 var(--font-heading);
+    rotate: var(--turn);
+  }
+
+  .lm-north svg { width: 100%; fill: currentColor; opacity: 0.8; }
+  .lm-north span { rotate: calc(-1 * var(--turn)); }
+
+  .lm-scale {
+    position: absolute;
+    left: 3%;
+    bottom: 4%;
+    display: grid;
+    gap: 0.2rem;
+    font: 700 clamp(0.6rem, 1cqw, 0.75rem) / 1 var(--font-heading);
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+
+  .lm-scale i {
+    display: block;
+    height: 0.35rem;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+  }
+
+  /* Narrow screens: the map keeps its numbers, and the clips move under it, two to a row. */
+  @media (max-width: 720px) {
+    .lm { margin-inline: 0; }
+    .lm-label { display: none; }
+    .lm-leader { display: none; }
+    .lm-cards {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
+      margin-top: 1.75rem;
+    }
+    .lm-card { position: static; width: auto; translate: none !important; }
+  }
+</style>
