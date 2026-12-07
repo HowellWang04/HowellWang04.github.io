@@ -166,10 +166,11 @@ const aiTree = aiWorkflow.tree.map((row, index, rows) => {
   return { ...row, guides };
 });
 
-// How the 1980 group photo was made, shown in the gate chapter as one print whose picture goes through the four
-// stages in place. The first three share the render's framing. The last, the finished print, is the middle of that
-// frame (the window set in .ce-making-layer.is-print), so the picture closes in on the window before the print
-// fades in.
+// How the 1980 group photo was made, shown in the gate chapter as one print whose picture goes through the stages
+// in place. The first three share the render's framing. The fourth, the finished print, is the middle of that frame
+// (the window set in .ce-making-layer.is-print), so the picture closes in on the window before the print fades in.
+// The last (game) is a screenshot of the print in the in-game album; it lies over the frame, outside the sheet that
+// closes in.
 const gateMaking = {
   title: { en: "How the 1980 photo was made", zh: "这张 1980 年的合影是怎么做的" },
   stages: [
@@ -191,7 +192,12 @@ const gateMaking = {
     {
       src: asset("group-photo"),
       name: { en: "Age the print", zh: "做旧成片" },
-      text: { en: "A second script crops in to the view of a standard lens, then prints it as an old photo in black and white, with fading, grain, dust, creases and the date written in the corner.", zh: "另一个脚本先裁成标准镜头的视角，再做成黑白旧照，加上褪色、颗粒、灰尘、折痕和角落里手写的日期。" },
+      text: { en: "A second script crops in to the view of a standard lens at 16:9, the shape the in-game album and scrapbook give every photo, then prints it as an old photo in black and white, with fading, grain, dust, creases and the date written in the corner.", zh: "另一个脚本先按标准镜头的视角裁成 16:9，也就是游戏内相册和手账里照片的比例，再做成黑白旧照，加上褪色、颗粒、灰尘、折痕和角落里手写的日期。" },
+    },
+    {
+      src: asset("making-album"), game: true,
+      name: { en: "In the album", zh: "放进相册" },
+      text: { en: "In the game the print turns up in the player's album, beside the photos the player takes around the plant.", zh: "游戏里，这张照片会出现在玩家的相册里，和玩家在厂区里拍的照片排在一起。" },
     },
   ],
 };
@@ -453,10 +459,13 @@ const sections = [
                 <div class="ce-making-print">
                   <div class="ce-making-frame" data-making-frame>
                     <div class="ce-making-sheet" data-making-sheet>
-                      {gateMaking.stages.map((stage, stageIndex) => (
-                        <img class:list={["ce-making-layer", stageIndex === gateMaking.stages.length - 1 && "is-print"]} src={stage.src} alt="" loading="lazy" data-making-layer />
+                      {gateMaking.stages.filter((stage) => !stage.game).map((stage, stageIndex, sheetStages) => (
+                        <img class:list={["ce-making-layer", stageIndex === sheetStages.length - 1 && "is-print"]} src={stage.src} alt="" loading="lazy" data-making-layer />
                       ))}
                     </div>
+                    {gateMaking.stages.filter((stage) => stage.game).map((stage) => (
+                      <img class="ce-making-layer" src={stage.src} alt="" loading="lazy" data-making-layer />
+                    ))}
                   </div>
                   <div class="ce-scrub ce-making-bar" data-making-bar>
                     <button type="button" class="ce-scrub-play" data-making-play aria-label="Play or pause">
@@ -608,6 +617,7 @@ const sections = [
     const [bar] = all("bar");
     const [toggle] = all("play");
     const last = steps.length - 1;
+    const print = layers.findIndex((layer) => layer.classList.contains("is-print"));
     let stage = 0;
     let onScreen = false;
     let held = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -621,8 +631,9 @@ const sections = [
         step.setAttribute("aria-current", index === stage ? "step" : "false");
       });
       notes.forEach((note, index) => note.classList.toggle("is-on", index === stage));
-      // the finished print is the middle of the frame, so the picture closes in on it
-      sheet.classList.toggle("is-cropped", stage === last);
+      // the finished print is the middle of the frame, so the picture closes in on it and stays there under the
+      // album screenshot
+      sheet.classList.toggle("is-cropped", stage >= print);
     };
     const run = () => {
       clearTimeout(makingTimer);
@@ -630,7 +641,7 @@ const sections = [
       root.classList.toggle("is-playing", playing);
       bar.classList.toggle("is-paused", held);
       if (!playing) return;
-      // the finished print stays a little longer before the picture starts over
+      // the album stays a little longer before the picture starts over
       const hold = stage === last ? 5200 : 3400;
       root.style.setProperty("--hold", `${hold}ms`);
       makingTimer = window.setTimeout(() => { show(stage === last ? 0 : stage + 1); run(); }, hold);
@@ -1606,7 +1617,7 @@ const sections = [
     flex: 1;
     min-width: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.5rem 0.9rem;
   }
 
