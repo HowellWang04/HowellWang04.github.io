@@ -85,20 +85,26 @@ const pieces = [
 
   /* The flow chart: four steps joined by arrows, each one a button for its stage. */
   .tv-steps {
+    --tv-gap: 2rem;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.6rem;
+    gap: var(--tv-gap);
   }
 
   .tv-steps li { position: relative; }
 
+  /* The same arrow as the steps of "From my words to the game": accent, bold, centred in the gap. */
   .tv-steps li + li::before {
     content: "→";
     position: absolute;
-    top: 1.1rem;
-    left: -1.25rem;
-    font-size: 1rem;
-    opacity: 0.5;
+    right: 100%;
+    top: 50%;
+    width: var(--tv-gap);
+    translate: 0 -50%;
+    color: oklch(var(--a));
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
   }
 
   .tv-step {
