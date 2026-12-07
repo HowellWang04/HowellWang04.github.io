@@ -169,27 +169,27 @@ const aiTree = aiWorkflow.tree.map((row, index, rows) => {
 // How the 1980 group photo was made, shown in the gate chapter as one print whose picture goes through the four
 // stages in place. The first three share the render's framing. The last, the finished print, is the middle of that
 // frame (the window set in .ce-making-layer.is-print), so the picture closes in on the window before the print
-// fades in. tool: what did that stage.
+// fades in.
 const gateMaking = {
   title: { en: "How the 1980 photo was made", zh: "这张 1980 年的合影是怎么做的" },
   stages: [
     {
-      src: asset("making-render"), tool: "Unity HDRP",
+      src: asset("making-render"),
       name: { en: "Shoot the gate", zh: "实拍大门" },
-      text: { en: "The background is a real shot of the game scene, dressed back to 1980 first. The gate gets fresh paint, the dunes and dead grass go, and a hand-painted banner hangs between the pillars.", zh: "背景是在游戏场景里实拍的。拍之前先把场景换回 1980 年的样子，大门刷上新漆，沙丘和枯草清掉，门柱之间挂上手写横幅。" },
+      text: { en: "The background is shot in the game itself, with the scene first restored to how it stood in 1980. The gate is freshly painted, the dunes and dead grass are cleared away, and a hand-painted banner hangs between the pillars.", zh: "背景在游戏场景中实拍。拍摄前，场景先还原成 1980 年的模样，大门重新上漆，沙丘与枯草清除干净，门柱之间挂起手写横幅。" },
     },
     {
-      src: asset("making-generated"), tool: "Claude Code · Codex MCP",
+      src: asset("making-generated"),
       name: { en: "Add the workers", zh: "生成人物" },
-      text: { en: "Claude Code passes the shot to GPT image generation through the Codex MCP, asking it to keep the picture as it is and add only twelve new workers under the banner. Three versions come back and I pick one.", zh: "Claude Code 通过 Codex MCP 把这张图交给 GPT 生图，要求画面保持原样，只在横幅下加上十二名新职工。一次出三张，我从里面挑一张。" },
+      text: { en: "I gather photos of 1980s Chinese workers for reference. Claude Code passes the shot to GPT image generation through the Codex MCP, asking it to keep the picture as it is and add only twelve new workers of that era under the banner.", zh: "我先找来一批 80 年代中国工人的照片作参考。Claude Code 再通过 Codex MCP 把这张图交给 GPT 生图，要求画面保持原样，只在横幅下加上十二名符合那个年代的新职工。" },
     },
     {
-      src: asset("making-composite"), tool: "Python · OpenCV",
+      src: asset("making-composite"),
       name: { en: "Keep only the people", zh: "只留人物" },
       text: { en: "Even when asked not to, image generation repaints the whole frame. A script lines the result up with the original shot and pastes back only the people and their shadows, so the gate and the banner are still the game's own pixels.", zh: "即使这样要求，生图还是会把整张画面重画一遍。脚本把生成图和原图对齐，只把人物和脚下的影子贴回去，大门和横幅还是游戏里拍下的原样。" },
     },
     {
-      src: asset("group-photo"), tool: "Python · NumPy · Pillow",
+      src: asset("group-photo"),
       name: { en: "Age the print", zh: "做旧成片" },
       text: { en: "A second script crops in to the view of a standard lens, then prints it as an old photo in black and white, with fading, grain, dust, creases and the date written in the corner.", zh: "另一个脚本先裁成标准镜头的视角，再做成黑白旧照，加上褪色、颗粒、灰尘、折痕和角落里手写的日期。" },
     },
@@ -477,7 +477,6 @@ const sections = [
                   <div class="ce-making-notes">
                     {gateMaking.stages.map((stage, stageIndex) => (
                       <p class:list={["ce-making-note", stageIndex === 0 && "is-on"]} data-making-note>
-                        <span class="ce-making-tool">{stage.tool}</span>
                         <LocalizedText {...stage.text} />
                       </p>
                     ))}
@@ -1674,22 +1673,6 @@ const sections = [
   }
 
   .ce-making-note.is-on { opacity: 0.9; visibility: visible; transition: opacity 350ms ease 150ms, visibility 0s; }
-
-  .ce-making-tool {
-    display: inline-block;
-    margin-right: 0.6rem;
-    padding: 0.1rem 0.45rem;
-    border: 1.5px solid currentColor;
-    border-radius: 0.25rem;
-    color: oklch(var(--a));
-    font-family: var(--font-heading);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    vertical-align: 0.25em;
-    white-space: nowrap;
-  }
 
   @media (max-width: 720px) {
     .ce-making-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
