@@ -60,6 +60,8 @@ const echoTypes = [
     kind: "optional",
     title: { en: "Optional", zh: "可选" },
     text: { en: "Rewards curiosity. Found off the main path, each one fills in more of grandpa's world and the time he lived in.", zh: "奖励好奇心。散落在主线之外，每一处都让外公那个年代的样子更完整一些。" },
+    // a handwritten aside under the stamp, nudging the player to shoot whatever catches their eye
+    hint: { en: "Shoot whatever catches your eye. It might just be an Echo!", zh: "看到感兴趣的就拍下来，说不定就是一处回响呢！" },
   },
 ];
 
@@ -383,13 +385,16 @@ const sections = [
             {chapter.echoTypes && (
               <div class="ce-echo-types">
                 {echoTypes.map((type) => (
-                  <article class:list={["ce-echo-type", `is-${type.kind}`]}>
-                    <h3 class="ce-echo-name">
-                      <span class="ce-echo-kind"><LocalizedText {...type.title} /></span>
-                      <span class="ce-echo-word">ECHO</span>
-                    </h3>
-                    <p class="ce-echo-text"><LocalizedText {...type.text} /></p>
-                  </article>
+                  <div class="ce-echo-slot">
+                    <article class:list={["ce-echo-type", `is-${type.kind}`]}>
+                      <h3 class="ce-echo-name">
+                        <span class="ce-echo-kind"><LocalizedText {...type.title} /></span>
+                        <span class="ce-echo-word">ECHO</span>
+                      </h3>
+                      <p class="ce-echo-text"><LocalizedText {...type.text} /></p>
+                    </article>
+                    {type.hint && <p class="ce-echo-hint"><LocalizedText {...type.hint} /></p>}
+                  </div>
                 ))}
               </div>
             )}
@@ -1135,6 +1140,42 @@ const sections = [
     border-style: dashed;
     outline-style: dashed;
     rotate: 3deg;
+  }
+
+  /* Each stamp in its own slot, so a handwritten aside can sit under it outside the stamp's speckle mask. */
+  .ce-echo-slot {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    width: min(100%, 18rem);
+  }
+
+  /* The aside under the optional stamp: a line in the handwriting, with a hand-drawn arrow up to the stamp. */
+  .ce-echo-hint {
+    position: relative;
+    justify-self: end;
+    max-width: 12.5rem;
+    margin: 1.1rem -1.25rem 0 0;
+    padding-left: 2.4rem;
+    color: var(--ce-echo-blue);
+    font-family: var(--font-hand);
+    font-size: 1.2rem;
+    line-height: 1.25;
+    rotate: -4deg;
+  }
+
+  .ce-echo-hint::before {
+    content: "";
+    position: absolute;
+    top: -0.6rem;
+    left: 0;
+    width: 2.2rem;
+    height: 1.3rem;
+    background: currentColor;
+    -webkit-mask: var(--ce-hint-arrow) center / contain no-repeat;
+    mask: var(--ce-hint-arrow) center / contain no-repeat;
+    rotate: -150deg;
+    --ce-hint-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 11c8-3.5 16 1.5 28-1'/%3E%3Cpath d='M24 4.5l6.5 5.5-6.8 5'/%3E%3C/svg%3E");
   }
 
   .ce-echo-name {
