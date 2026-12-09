@@ -486,6 +486,11 @@ const sections = [
           <LocalizedText en="“The plant is dark. Up here the stars come all the way down to the hills.”" zh="“厂区一片漆黑。在这上面，星星一直铺到山边。”" />
         </p>
         <p class="ce-closing-source"><LocalizedText en="The last Echo note, from the upper station" zh="最后一张回响便签，写在索道上站" /></p>
+        <div class="ce-dedication">
+          <p class="ce-dedication-title"><LocalizedText en="For my grandfather" zh="谨以此作，纪念我的外公" /></p>
+          <p class="ce-dedication-text"><LocalizedText en="From October 1975 to April 1995 he worked in Tunneling Team 4 of the former Shitanjing No. 2 Mine, as a tunneler and, in posts exposed to occupational hazards, as a rock driller and blaster. He was later diagnosed with stage III occupational coal workers' pneumoconiosis." zh="1975 年 10 月至 1995 年 4 月，他在原石炭井二矿掘进四队做掘进工，也在接触职业病危害的岗位上做打眼工、爆破工，后来确诊职业性煤工尘肺叁期。" /></p>
+          <p class="ce-dedication-text"><LocalizedText en="And for the countless others like him, ordinary people who worked hard and gave their youth to it." zh="也纪念千千万万像他一样平凡、刻苦劳动、付出了自己青春的人。" /></p>
+        </div>
         <div class="ce-night-links">
           {links.map((link) => (
             <a href={link.url} target="_blank" rel="noopener noreferrer"><LocalizedText {...link.label} /> <span aria-hidden="true">↗</span></a>
@@ -1570,6 +1575,35 @@ const sections = [
   .ce-closing-source {
     font-size: 0.875rem;
     opacity: 0.65;
+  }
+
+  /* A short rule sets the dedication apart from the closing note above it. */
+  .ce-dedication {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 32rem;
+    margin-top: 2rem;
+  }
+
+  .ce-dedication::before {
+    content: "";
+    width: 2.5rem;
+    margin-bottom: 1.25rem;
+    border-top: 1px solid rgb(233 228 216 / 0.4);
+  }
+
+  .ce-dedication-title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .ce-dedication-text {
+    font-size: 0.875rem;
+    line-height: 1.75;
+    opacity: 0.75;
   }
 
   .ce-night-links {
