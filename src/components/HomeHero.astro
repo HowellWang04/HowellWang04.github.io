@@ -34,7 +34,7 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
   import { gsap } from "../scripts/smooth-scroll";
 
   // As the hero scrolls away its content stays in place, shrinking and fading a little, while the page below slides
-  // over it like a sheet with a rounded top edge drawn in ink. Inside it the portrait rises and the name behind it
+  // over it like a sheet with a rounded top edge. Inside it the portrait rises and the name behind it
   // slides down and to the left, so the two part like near and far layers. (The About card's
   // own drift, down and to the right, is in index.astro.)
   let teardownHero: (() => void) | undefined;
@@ -99,19 +99,18 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     background: var(--portfolio-canvas);
   }
 
-  /* The page after the hero is a sheet that slides over it: drawn above it, with a rounded top edge in ink. */
+  /* The page after the hero is a sheet that slides over it: drawn above it, with a rounded top edge in the same faint
+     line as under the header and along the top of the footer. */
   .home-hero + :global(div) {
     position: relative;
     z-index: 1;
     /* The line runs down both sides too, or it would thin to nothing around the corners. The sides sit just off
        the page (the canvas clips them), so only the top and the two curves show, at one thickness. */
-    border: 1.5px solid var(--ink-line);
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
     border-bottom: 0;
-    margin-inline: -1.5px;
+    margin-inline: -1px;
     border-radius: 2rem 2rem 0 0;
     background: var(--portfolio-canvas);
-    /* The same soft shadow as under the header's line, cast upward onto the hero the sheet covers. */
-    box-shadow: 0 -6px 14px -8px color-mix(in srgb, var(--ink-line) 45%, transparent);
   }
 
   .hero-inner {

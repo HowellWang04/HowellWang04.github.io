@@ -58,9 +58,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 
 <style>
   .site-header {
-    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-    /* A soft shadow under the line, pulled in at the sides so it only falls downward. */
-    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink-line) 45%, transparent);
+    /* The same faint line as along the top of the footer and the home page's sheet. */
+    border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
     transition: background-color 240ms ease;
   }
 
