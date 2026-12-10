@@ -214,8 +214,8 @@ export const projectDetails: Record<string, ProjectDetails> = {
         title: { en: "Tune the Camera", zh: "调好你的相机" },
         tools: "CameraTweakUIManager · HDRP Volume",
         summary: {
-          en: "Gave the camera settings of its own. In the fullscreen view the player sets the focal length, aperture, focus and a framing grid, then turns to vignette, exposure, bloom and saturation, and the photo keeps the look they chose.",
-          zh: "给相机做了一套可以自己调的参数。全屏取景时，玩家可以调焦距、光圈、对焦和构图网格，再切到后期调暗角、曝光、泛光和饱和度，拍下的照片会保留调好的样子。",
+          en: "Gave the camera settings of its own. In the fullscreen view the player sets the focal length, aperture, focus and a framing grid, then turns to vignette, exposure, bloom and saturation, so they can take the photo the way they like it.",
+          zh: "给相机做了一套可以自己调的参数。全屏取景时，玩家可以调焦距、光圈、对焦和构图网格，再切到后期调暗角、曝光、泛光和饱和度，拍出自己喜欢的照片。",
         },
         // The page shows this part in clips; the full breakdown is in the portfolio PDF.
         details: [],
