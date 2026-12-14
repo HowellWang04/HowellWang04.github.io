@@ -672,12 +672,15 @@ const sections = [
     --ce-night: #0d111b;
   }
 
-  /* Its own colour in place of the site's blue-grey: the red of the title logo. */
+  /* Its own colour in place of the site's blue-grey: the red of the title logo. The hard shadows stay in ink, not
+     the site's pop blue. */
   :global(.portfolio-canvas:has(.ce-page)) {
     --p: 48.3% 0.152 26.5;
     --pc: 97.9% 0.016 91.5;
     --a: 48.3% 0.152 26.5;
     --ac: 97.9% 0.016 91.5;
+    --ink-shadow: 4px 4px 0 var(--ink-line);
+    --ink-shadow-pressed: 0 0 0 var(--ink-line);
   }
 
   :global(html[data-theme="dark"] .portfolio-canvas:has(.ce-page)) {

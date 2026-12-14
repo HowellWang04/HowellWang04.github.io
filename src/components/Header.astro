@@ -74,7 +74,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     min-width: 0;
   }
 
-  /* A monogram badge in the brand colour, inside the ink line. */
+  /* A monogram sticker in the site's pop colours (global.css): ink initials on the yellow, inside the ink line, with a
+     hard blue shadow like the cards', a size smaller to suit the badge. The initials stay dark ink at night too. */
   .home-avatar {
     --rise: 2.25rem;
     position: relative;
@@ -86,8 +87,9 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     overflow: hidden;
     border-radius: 9999px;
     border: var(--ink-edge) solid var(--ink-line);
-    background: oklch(var(--p));
-    color: oklch(var(--pc));
+    background: var(--pop-yellow);
+    color: #1C1B1A;
+    box-shadow: 3px 3px 0 var(--pop-blue);
     font-size: 0.85rem;
     font-weight: 700;
     line-height: 1;
@@ -191,7 +193,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     width: 5px;
     height: 5px;
     border-radius: 9999px;
-    background: oklch(var(--a));
+    /* The site's pop rose (--pop-red, global.css). */
+    background: var(--pop-red);
     opacity: 0;
     transform: translate(-50%, 4px) scale(0);
     transition: opacity 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);

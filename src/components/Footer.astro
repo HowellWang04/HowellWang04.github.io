@@ -61,7 +61,8 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
   }
 
-  /* The header's monogram badge, at footer size. */
+  /* The header's monogram sticker, at footer size: ink initials on the pop yellow with a hard blue shadow, here as
+     long as the cards' to suit the bigger badge. */
   .footer-avatar {
     display: grid;
     place-items: center;
@@ -70,8 +71,9 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
     flex-shrink: 0;
     border-radius: 9999px;
     border: 2px solid var(--ink-line);
-    background: oklch(var(--p));
-    color: oklch(var(--pc));
+    background: var(--pop-yellow);
+    color: #1C1B1A;
+    box-shadow: 4px 4px 0 var(--pop-blue);
     font-size: 1.55rem;
     font-weight: 700;
     line-height: 1;

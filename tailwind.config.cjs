@@ -17,10 +17,10 @@ module.exports = {
 				"portfolio-light": {
 					"color-scheme": "light",
 					// Ink and paper, with one colour. The buttons (primary) are a warm grey-black, a step lighter than
-					// the ink of the text, with paper words on it. The small things (accent: links, icons, dots) are a
-					// deep blue-grey, the navy of the sweater in the home page portrait, and a pale tint of it
-					// (secondary) sits under a hovered tag. Text and outlines stay ink (base-content, neutral).
-					// Project pages swap in a colour of their own.
+					// the ink of the text, with paper words on it. The small things (accent: links, icons) are a
+					// deep blue-grey, the navy of the sweater in the home page portrait, with a pale tint of it
+					// (secondary). Text and outlines stay ink (base-content, neutral). The pop highlights (yellow, red,
+					// blue) are in global.css. Project pages swap in a colour of their own.
 					primary: "#33312E",
 					"primary-content": "#FCF8EC",
 					secondary: "#E0E9F1",

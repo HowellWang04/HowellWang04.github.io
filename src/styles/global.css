@@ -81,19 +81,30 @@ html.lenis {
 }
 
 /* Ink on paper: every surface is one flat colour inside a firm ink line
-   (--ink-line), and the only shadow is the hard ink one under a card (--ink-shadow). Hairlines are kept for the
-   quiet dividers inside a surface. */
+   (--ink-line), and the only shadow is the hard one under a card (--ink-shadow). Hairlines are kept for the
+   quiet dividers inside a surface.
+   The highlights are pop art in pastel inks: a cream yellow, a rose and a periwinkle, the navy of the sweater in the
+   home page portrait lifted to a soft blue. The yellow is the marker under the headings and a hovered tag, the blue
+   the doodles beside the headings and the hard shadows, the rose the dot under the current page; the typed fields on
+   the home page take the rose and the blue. They lift a little at night so they still read on the dark
+   page. */
 html[data-theme="portfolio-light"] {
     --portfolio-canvas: #F6F0E1;
     --portfolio-hairline: #E4DAC4;
     /* A dark umber, the ink of the text warmed toward the rust accent, so the thick line sits in the paper
        instead of standing off it as pure black would. */
     --ink-line: #4B3A31;
+    --pop-yellow: #F8E3A3;
+    --pop-red: #D8707E;
+    --pop-blue: #737CC8;
 }
 
 html[data-theme="dark"] {
     --portfolio-canvas: #151617;
     --ink-line: oklch(var(--bc) / 0.5);
+    --pop-yellow: #F8E3A3;
+    --pop-red: #F29AA6;
+    --pop-blue: #A3AAEC;
 }
 
 .portfolio-canvas {
@@ -102,13 +113,13 @@ html[data-theme="dark"] {
     overflow-x: clip;
 }
 
-/* Cards: the ink line around a flat fill, with a hard shadow in the same ink off the lower right edge, like a
-   block print. A card that can be clicked sinks into its shadow on hover (.card-press, or the card's own rule).
-   The line around anything that casts this shadow is --ink-edge, as thick as the tags on huxx.me. */
+/* Cards: the ink line around a flat fill, with a hard shadow in the pop blue off the lower right edge, like a
+   misregistered print. A card that can be clicked is pressed all the way down on hover: it moves onto its shadow and
+   the shadow closes up under it (.card-press, or the card's own rule). The line around anything that casts this shadow is --ink-edge, as thick as the tags on huxx.me. */
 html {
     --ink-edge: 3px;
-    --ink-shadow: 4px 4px 0 var(--ink-line);
-    --ink-shadow-pressed: 2px 2px 0 var(--ink-line);
+    --ink-shadow: 4px 4px 0 var(--pop-blue);
+    --ink-shadow-pressed: 0 0 0 var(--pop-blue);
 }
 
 :is(.reveal-card, .card):not(.paper) {
@@ -117,7 +128,7 @@ html {
 }
 
 .reveal-card.card-press:hover {
-    transform: translate(2px, 2px);
+    transform: translate(4px, 4px);
     box-shadow: var(--ink-shadow-pressed);
 }
 
@@ -205,7 +216,7 @@ html[data-theme="dark"] {
 
 .doodle-stroke :is(path, circle) {
     fill: none;
-    stroke: oklch(var(--a));
+    stroke: var(--pop-blue);
     stroke-linecap: round;
     stroke-linejoin: round;
     /* The icon is drawn scaled; keep its line weight in screen pixels. */
@@ -220,7 +231,7 @@ html[data-theme="dark"] {
 /* A round-tipped, see-through marker, scribbled back and forth in three overlapping passes. Multiply lets the paper
    and the letters show through it. */
 .doodle-stroke .doodle-line {
-    stroke: rgb(245 196 82 / 62%);
+    stroke: color-mix(in srgb, var(--pop-yellow) 88%, transparent);
     stroke-width: 0.27em;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -228,8 +239,8 @@ html[data-theme="dark"] {
     mix-blend-mode: multiply;
 }
 
-/* Multiply vanishes on a dark page, so a dimmer amber is laid on normally there. */
+/* Multiply vanishes on a dark page, so a fainter yellow is laid on normally there. */
 html[data-theme="dark"] .doodle-stroke .doodle-line {
-    stroke: rgb(214 150 60 / 38%);
+    stroke: color-mix(in srgb, var(--pop-yellow) 38%, transparent);
     mix-blend-mode: normal;
 }

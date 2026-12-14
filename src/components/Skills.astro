@@ -132,7 +132,8 @@ const groups: { title: { en: string; zh: string }; skills: Skill[] }[] = [
     gap: 0.55rem;
   }
 
-  /* A paper tag inside the ink line, with the tool's logo in the accent colour. Hovering tints it. */
+  /* A paper tag inside the ink line, with the tool's logo in the accent colour. Hovering fills it with the pop yellow
+     of the marker under the headings (global.css); at night only a tint of it, so the light words still read. */
   .skill-chip {
     display: inline-flex;
     align-items: center;
@@ -148,8 +149,12 @@ const groups: { title: { en: string; zh: string }; skills: Skill[] }[] = [
   }
 
   .skill-chip:hover {
-    background: oklch(var(--s));
+    background: var(--pop-yellow);
     translate: 0 -2px;
+  }
+
+  :global(html[data-theme="dark"]) .skill-chip:hover {
+    background: color-mix(in srgb, var(--pop-yellow) 25%, oklch(var(--b1)));
   }
 
   .skill-chip svg {
