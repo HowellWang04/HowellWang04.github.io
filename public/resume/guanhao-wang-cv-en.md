@@ -2,7 +2,7 @@
 
 Madison, WI  |  howellwang7679@gmail.com
 
-[Portfolio](https://guanhao.me/) · [GitHub](https://github.com/HowellWang04)
+[guanhao.me (portfolio)](https://guanhao.me/) · [github.com/HowellWang04](https://github.com/HowellWang04)
 
 ---
 
@@ -12,7 +12,7 @@ Madison, WI  |  howellwang7679@gmail.com
 
 Jun 2025–Present  ·  Expected May 2027  ·  Cumulative GPA 3.724/4.000
 
-* Selected Coursework: Computer Graphics, AI-Assisted Full-Stack Development, Building User Interfaces (in progress)
+* Selected Coursework: Computer Graphics. In progress: AI-Assisted Full-Stack Development, Building User Interfaces
 
 
 ### The Pennsylvania State University  |  Undergraduate Studies in Computer Science, College of Engineering
@@ -63,8 +63,8 @@ Jun 2026  ·  Solo Project  ·  Unity, ESP32, C/C++, Arduino
 
 Mar 2026  ·  Solo Project  ·  Unreal Engine
 
-* Assembled a Three Gorges river scene from historical and location references, combining a canyon environment pack with library models for the boat and pier. Framed the scene with cinematic cameras.
-* Adjusted height fog, sky atmosphere, and color grading for depth, and explored the tracker in AI-assisted concept art.
+* Composed a Three Gorges river scene from historical and location references, placing wooden boats, a pier, and figures along the working bank of a canyon environment. Framed the scene with cinematic cameras.
+* Used height fog, sky atmosphere, and color grading to establish depth across the gorge, and explored the tracker figure through AI-assisted concept studies.
 
 
 ### Desert Restoration Simulator  |  Land Management Game Prototype
@@ -114,7 +114,5 @@ Fall 2023–Spring 2025
 **Programming**  C#, C/C++, Python, TypeScript/JavaScript, Java, SQL, HLSL
 
 **Game Engines and 3D Tools**  Unity 6 (HDRP, URP, Shader Graph, ProBuilder, Terrain Tools), Unreal Engine, Blender
-
-**Full-Stack Web Development**  React, FastAPI, REST APIs, MySQL, Redis, Docker, Nginx, GitLab CI/CD
 
 **Physical Computing and Testing**  ESP32, Arduino, Sensor Integration, Jira, User Acceptance Testing
