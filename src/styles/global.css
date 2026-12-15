@@ -114,12 +114,12 @@ html[data-theme="dark"] {
 }
 
 /* Cards: the ink line around a flat fill, with a hard shadow in the pop blue off the lower right edge, like a
-   misregistered print. A card that can be clicked is pressed all the way down on hover: it moves onto its shadow and
-   the shadow closes up under it (.card-press, or the card's own rule). The line around anything that casts this shadow is --ink-edge, as thick as the tags on huxx.me. */
+   misregistered print. A card that can be clicked is pressed halfway down on hover: it moves half its shadow's length
+   and the shadow narrows to the other half under it (.card-press, or the card's own rule). The line around anything that casts this shadow is --ink-edge, as thick as the tags on huxx.me. */
 html {
     --ink-edge: 3px;
     --ink-shadow: 4px 4px 0 var(--pop-blue);
-    --ink-shadow-pressed: 0 0 0 var(--pop-blue);
+    --ink-shadow-pressed: 2px 2px 0 var(--pop-blue);
 }
 
 :is(.reveal-card, .card):not(.paper) {
@@ -128,7 +128,7 @@ html {
 }
 
 .reveal-card.card-press:hover {
-    transform: translate(4px, 4px);
+    transform: translate(2px, 2px);
     box-shadow: var(--ink-shadow-pressed);
 }
 
