@@ -52,6 +52,8 @@ type Props = {
 
 const { title, description, image, tone = "paper", hero, label, lede, facts, note, actions, chapters, closing, links } = Astro.props as Props;
 const sections = chapters.map((chapter, index) => ({ id: `part-${index + 1}`, ...chapter.title }));
+// The top bar numbers the parts in order, so a chapter's kicker drops the PDF's own group number ("03 / ").
+const unnumbered = (text: Text) => ({ en: text.en.replace(/^\d+\s*\/\s*/, ""), zh: text.zh.replace(/^\d+\s*\/\s*/, "") });
 const outbound = (url: string) => (url.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" });
 const slotted = Object.fromEntries(
   await Promise.all(chapters.filter((chapter) => chapter.slot).map(async (chapter) => [chapter.slot, await Astro.slots.render(chapter.slot!)])),
@@ -95,7 +97,7 @@ const slotted = Object.fromEntries(
       {chapters.map((chapter, index) => (
         <section id={`part-${index + 1}`} class="pp-chapter paper" data-reveal>
           <header>
-            {chapter.kicker && <p class="pp-kicker"><LocalizedText {...chapter.kicker} /></p>}
+            {chapter.kicker && <p class="pp-kicker"><LocalizedText {...unnumbered(chapter.kicker)} /></p>}
             <h2 class="pp-chapter-title"><LocalizedText {...chapter.title} /></h2>
           </header>
           {chapter.summary && <p class="pp-summary"><LocalizedText {...chapter.summary} /></p>}

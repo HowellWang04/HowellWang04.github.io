@@ -2,6 +2,7 @@
 // Desert Restoration Simulator, following its pages of the portfolio PDF (2 to 14) in the same order, with the PDF's
 // own wording.
 import ProjectPage from "../../layouts/ProjectPage.astro";
+import LocalizedText from "../../components/LocalizedText.astro";
 import { featuredProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
 
@@ -16,7 +17,14 @@ const panel = (name: string, en: string, zh: string, caption?: { en: string; zh:
 // One captured state of the game: the picture, its numbered name and what it shows.
 const capture = (name: string, en: string, zh: string, textEn: string, textZh: string) => ({ src: asset(name), name: t(en, zh), text: t(textEn, textZh) });
 
+// The gameplay video on YouTube, as its embed address.
+const gameplayVideo = "https://www.youtube-nocookie.com/embed/9IHlETYINgk";
+
 const chapters = [
+  {
+    title: t("Gameplay Video", "实机视频"),
+    slot: "gameplay-video",
+  },
   {
     kicker: t("01 / Context / Inspiration", "01 / 背景 / 灵感"),
     title: t("Inspiration & References", "灵感与参考"),
@@ -287,4 +295,102 @@ const chapters = [
     source: t("From landscape to rule", "从地貌到规则"),
   }}
   links={[{ label: t("Portfolio PDF", "作品集 PDF"), url: project.portfolioPdf }, ...details.links!]}
-/>
+>
+  <div slot="gameplay-video" class="drs-video-frame">
+    <drs-video data-src={gameplayVideo}>
+      <button type="button" class="drs-poster">
+        <img src={asset("hud-clear-sky")} alt="" loading="lazy" />
+        <span class="drs-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
+        <span class="drs-poster-label"><LocalizedText en="Play the gameplay video" zh="播放实机视频" /></span>
+      </button>
+    </drs-video>
+  </div>
+</ProjectPage>
+
+<script>
+  // The YouTube player loads only when the poster is clicked, so the page doesn't load it up front.
+  class DesertGameplayVideo extends HTMLElement {
+    connectedCallback() {
+      const src = this.dataset.src;
+      const poster = this.querySelector("button");
+      if (!src || !poster) return;
+      poster.addEventListener("click", () => {
+        const player = document.createElement("iframe");
+        player.src = `${src}?autoplay=1`;
+        player.title = "Desert Restoration Simulator gameplay video";
+        player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        player.allowFullscreen = true;
+        poster.replaceWith(player);
+      }, { once: true });
+    }
+  }
+  if (!customElements.get("drs-video")) customElements.define("drs-video", DesertGameplayVideo);
+</script>
+
+<style>
+  .drs-video-frame {
+    border-radius: 0.375rem;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  }
+
+  .drs-video-frame drs-video {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  .drs-video-frame :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .drs-poster {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .drs-poster > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.72);
+    transition: filter 200ms ease;
+  }
+
+  .drs-poster:hover > img { filter: brightness(0.85); }
+
+  .drs-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 999px;
+    background: #fcf8ec;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  }
+
+  .drs-play svg {
+    width: 2rem;
+    fill: #23241f;
+    translate: 2px 0;
+  }
+
+  .drs-poster-label {
+    position: absolute;
+    bottom: 1.25rem;
+    color: #fcf8ec;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+  }
+</style>

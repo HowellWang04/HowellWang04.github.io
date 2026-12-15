@@ -45,6 +45,7 @@ export const featuredProjects = [
     titleZh: "Desert Restoration Simulator",
     projectId: "project-sand",
     pageUrl: "/portfolio/desert-restoration-simulator",
+    video: true,
     portfolioPdf: "/portfolio-pages/desert-restoration-simulator.pdf",
     portfolioPages: "49–62",
     img: "/desert-restoration-cover.jpg",
