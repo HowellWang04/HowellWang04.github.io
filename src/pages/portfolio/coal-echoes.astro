@@ -27,7 +27,8 @@ const asset = (name: string) => `/coal-echoes/${name}.webp`;
 const clip = (name: string) => `/coal-echoes/clips/${name}.mp4`;
 const hasFile = (path: string) => existsSync(`public${path}`);
 // note: an aside to the steps, marked "!" instead of a number and shown only once its clip file exists.
-type Figure = { src: string; en: string; zh: string; wide?: boolean; step?: { en: string; zh: string }; note?: boolean; clip?: { src: string; en: string; zh: string; scrub?: boolean } };
+// tip: a small print pinned at an angle on the lower right corner, with a handwritten line under it.
+type Figure = { src: string; en: string; zh: string; wide?: boolean; step?: { en: string; zh: string }; note?: boolean; clip?: { src: string; en: string; zh: string; scrub?: boolean }; tip?: { src: string; en: string; zh: string } };
 
 // The same three facts as the cover of the portfolio PDF.
 const facts = [
@@ -214,6 +215,12 @@ const chapters: { sticker?: string; stamp?: string; route?: boolean; terrain3d?:
       {
         src: asset("camera-tweak"), en: "", zh: "", wide: true,
         clip: { src: clip("camera-tweak"), scrub: true, en: "", zh: "" },
+        // The same angle and settings as the end of the clip, shot and opened in the album.
+        tip: {
+          src: asset("camera-tweak-album"),
+          en: "Shoot with these settings and this is how the photo looks in the album.",
+          zh: "按这些参数拍下来，照片在相册里就是这个效果。",
+        },
       },
     ],
   },
@@ -361,6 +368,12 @@ const sections = [
                       <input type="range" class="ce-scrub-bar" min="0" max="1000" step="1" value="0" aria-label="Seek" data-scrub-bar />
                       <span class="ce-scrub-time" data-scrub-time>0:00</span>
                     </div>
+                  )}
+                  {figure.tip && (
+                    <aside class="ce-tip">
+                      <img src={figure.tip.src} alt="" loading="lazy" />
+                      <p><LocalizedText en={figure.tip.en} zh={figure.tip.zh} /></p>
+                    </aside>
                   )}
                   {(live ?? figure).en && <figcaption><LocalizedText en={(live ?? figure).en} zh={(live ?? figure).zh} /></figcaption>}
                 </figure>
@@ -1307,6 +1320,67 @@ const sections = [
     font-size: 0.95rem;
     line-height: 1.55;
     opacity: 0.8;
+  }
+
+  /* A tip: a small print taped at an angle over the lower right corner of the clip, clear of the bar under it, with a
+     handwritten line on its border. */
+  .ce-figure:has(.ce-tip) { position: relative; }
+
+  .ce-tip {
+    position: absolute;
+    z-index: 3;
+    right: -1.5rem;
+    bottom: 4rem;
+    width: min(17rem, 32%);
+    padding: 0.5rem 0.5rem 0.65rem;
+    background: #fffdf8;
+    border: 1px solid color-mix(in srgb, var(--ink-line) 16%, transparent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 10px 20px -8px rgb(0 0 0 / 0.35);
+    rotate: 4deg;
+  }
+
+  .ce-tip::before {
+    content: "";
+    position: absolute;
+    top: -0.65rem;
+    left: 50%;
+    width: 4.5rem;
+    height: 1.3rem;
+    translate: -50% 0;
+    rotate: -4deg;
+    background: var(--ce-tape) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  .ce-tip img {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--ink-line);
+    border-radius: 0.125rem;
+  }
+
+  .ce-tip p {
+    margin: 0.45rem 0.15rem 0;
+    font-family: var(--font-hand);
+    font-size: 1.05rem;
+    line-height: 1.3;
+    color: #3a2a1f;
+  }
+
+  :global(html[data-theme="dark"]) .ce-tip {
+    background: color-mix(in oklch, var(--paper) 86%, white);
+  }
+
+  /* Narrow screens: the tip sits under the clip instead of over its corner. */
+  @media (max-width: 720px) {
+    .ce-tip {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      width: 78%;
+      margin: 1.5rem 0 0 auto;
+      rotate: 2deg;
+    }
   }
 
   /* ── Each step as a print stuck in the scrapbook: the clip on a white border, one strip of tape across the top of
