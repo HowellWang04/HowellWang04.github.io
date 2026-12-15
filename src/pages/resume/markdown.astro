@@ -1,0 +1,123 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import LocalizedText from "../../components/LocalizedText.astro";
+// The same files the resume page offers for download, read at build time: the raw text for the source view,
+// and Astro's own Markdown rendering for the preview.
+import * as en from "../../../public/resume/guanhao-wang-cv-en.md";
+import * as zh from "../../../public/resume/guanhao-wang-cv-zh.md";
+
+const versions = [
+  { language: "en", file: en },
+  { language: "zh", file: zh },
+];
+---
+
+<BaseLayout title="Resume in Markdown">
+  <section class="md-page">
+    <header class="md-toolbar">
+      <a class="md-back" href="/resume" data-reveal>← <LocalizedText en="Resume" zh="简历" /></a>
+      <div class="view-switch" role="group" aria-label="View / 视图" data-view-switch data-selected-view="source">
+        <button type="button" data-view-toggle="source" aria-pressed="true"><LocalizedText en="Source" zh="源码" /></button>
+        <button type="button" data-view-toggle="preview" aria-pressed="false"><LocalizedText en="Preview" zh="预览" /></button>
+      </div>
+    </header>
+
+    {versions.map(({ language, file }) => (
+      <div class="md-document" data-resume-lang={language} lang={language === "zh" ? "zh-CN" : "en"}>
+        <pre class="md-source" data-view="source">{file.rawContent()}</pre>
+        <article class="md-preview prose max-w-none" data-view="preview" hidden><file.Content /></article>
+      </div>
+    ))}
+  </section>
+</BaseLayout>
+
+<script>
+  const setupViewSwitch = () => {
+    const control = document.querySelector<HTMLElement>("[data-view-switch]");
+    if (!control || control.dataset.bound) return;
+    control.dataset.bound = "true";
+    control.querySelectorAll<HTMLButtonElement>("[data-view-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const view = button.dataset.viewToggle!;
+        control.dataset.selectedView = view;
+        control.querySelectorAll("[data-view-toggle]").forEach((other) => {
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+        document.querySelectorAll<HTMLElement>("[data-view]").forEach((panel) => {
+          panel.hidden = panel.dataset.view !== view;
+        });
+      });
+    });
+  };
+
+  setupViewSwitch();
+  document.addEventListener("astro:page-load", setupViewSwitch);
+</script>
+
+<style>
+  .md-page { width: 100%; padding-bottom: 3rem; }
+  .md-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+  .md-back { font-size: 0.9375rem; color: oklch(var(--a)); text-decoration: underline; text-underline-offset: 0.2em; }
+  .md-back:hover { opacity: 0.75; }
+  /* LocalizedText is inline-block, which a link's underline skips; inline, the underline runs under the arrow and the word. */
+  .md-back :global(span) { display: inline; }
+
+  /* The header's language switch, with a pill that slides to the chosen view. */
+  .view-switch {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(2, 5rem);
+    padding: 3px;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 999px;
+    isolation: isolate;
+  }
+  .view-switch::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: 5rem;
+    border-radius: 999px;
+    background: oklch(var(--p));
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -1;
+  }
+  .view-switch[data-selected-view="preview"]::before { transform: translateX(100%); }
+  .view-switch button {
+    height: 1.75rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    opacity: 0.65;
+    transition: color 180ms ease, opacity 180ms ease;
+  }
+  .view-switch button:hover { opacity: 1; }
+  .view-switch button[aria-pressed="true"] { color: oklch(var(--pc)); opacity: 1; }
+  .view-switch button:focus-visible { outline: 2px solid oklch(var(--bc)); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .view-switch::before, .view-switch button { transition: none; }
+  }
+
+  /* The source sits on the paper in the ink line, wrapped so no line runs off the side. */
+  .md-source {
+    margin: 0;
+    padding: 1.5rem;
+    border: 1.5px solid var(--ink-line);
+    border-radius: 0.75rem;
+    background: var(--paper);
+    color: var(--paper-ink);
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .md-preview { color: inherit; }
+  .md-preview :global(a) { color: oklch(var(--a)); }
+
+  [data-view][hidden] { display: none; }
+
+  .md-document[data-resume-lang="zh"] { display: none; }
+  :global(html:lang(zh-CN)) .md-document[data-resume-lang="en"] { display: none; }
+  :global(html:lang(zh-CN)) .md-document[data-resume-lang="zh"] { display: block; }
+</style>

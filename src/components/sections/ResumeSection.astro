@@ -2,8 +2,8 @@
 import resumes from "../../data/resume.json";
 
 const versions = [
-  { language: "en", resume: resumes.en, mdLabel: "Download Markdown", pdfLabel: "Download PDF" },
-  { language: "zh", resume: resumes.zh, mdLabel: "下载 Markdown", pdfLabel: "下载 PDF" },
+  { language: "en", resume: resumes.en, mdLabel: "Download Markdown", pdfLabel: "Download PDF", mdViewLabel: "View Markdown", pdfViewLabel: "View PDF" },
+  { language: "zh", resume: resumes.zh, mdLabel: "下载 Markdown", pdfLabel: "下载 PDF", mdViewLabel: "查看 Markdown", pdfViewLabel: "查看 PDF" },
 ];
 
 // Titles read "Name  |  Role" and metas start with the date: the date goes to the right, the role joins the detail line.
@@ -16,8 +16,18 @@ const splitEntry = (entry: { title: string; meta?: string }) => {
 
 <section id="resume" class="resume-page scroll-mt-20">
     <header class="resume-toolbar">
-      {versions.map(({ language, mdLabel, pdfLabel }) => (
+      {versions.map(({ language, mdLabel, pdfLabel, mdViewLabel, pdfViewLabel }) => (
         <div class="resume-downloads" data-resume-lang={language}>
+          {/* The view buttons are outlined so the filled download buttons stay the main action. The Markdown opens on its own
+              page with a source and a preview view; the PDF opens in the browser's viewer in a new tab. */}
+          <a class="btn btn-sm btn-outline" data-reveal href="/resume/markdown">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+            {mdViewLabel}
+          </a>
+          <a class="btn btn-sm btn-outline" data-reveal href={`/resume/guanhao-wang-cv-${language}.pdf`} target="_blank" rel="noopener noreferrer">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+            {pdfViewLabel}
+          </a>
           <a class="btn btn-sm btn-primary" data-reveal href={`/resume/guanhao-wang-cv-${language}.md`} download>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" /></svg>
             {mdLabel}

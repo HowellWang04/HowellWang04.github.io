@@ -6,6 +6,8 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 计算机科学本科生，专注游戏开发、环境叙事与实体交互。
 
+---
+
 ## 教育背景
 
 ### 威斯康星大学麦迪逊分校  |  计算机科学本科在读
@@ -17,6 +19,8 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 2023 年 8 月至 2025 年 6 月  ·  GPA 3.94/4.00  ·  后转学至 UW
 
+
+---
 
 ## 游戏与交互项目
 
@@ -55,6 +59,8 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 [项目展示](https://howellwang04.github.io/Mooncake-Project-Demo/)
 
+---
+
 ## 实习经历
 
 ### IQVIA 艾昆纬  |  技术部门实习
@@ -66,6 +72,8 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 [下载实习证明（PDF）](https://guanhao.me/resume/guanhao-wang-iqvia-internship-certificate.pdf)
 
+---
+
 ## 学术发表
 
 ### 独立游戏人机交互研究
@@ -75,6 +83,8 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 * 分析 FAR Lone Sails 的隐性引导、环境叙事与玩家情感联系；论文发表于 Lecture Notes in Education Psychology and Public Media，第 18 卷，第 194 至 199 页。
 
 [论文与 DOI](https://lnep.ewaoa.com/article/view/5390)
+
+---
 
 ## 技能与语言
 

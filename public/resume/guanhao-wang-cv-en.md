@@ -4,6 +4,8 @@ Madison, WI  |  howellwang7679@gmail.com
 
 [Portfolio](https://guanhao.me/) · [GitHub](https://github.com/HowellWang04)
 
+---
+
 ## Education
 
 ### University of Wisconsin–Madison  |  B.S. in Computer Sciences, College of Letters & Science
@@ -18,6 +20,8 @@ Jun 2025–Present  ·  Expected May 2027  ·  Cumulative GPA 3.724/4.000
 Aug 2023–Jun 2025  ·  Cumulative GPA 3.940/4.000  ·  Transferred to UW–Madison
 
 
+---
+
 ## Professional Experience
 
 ### IQVIA  |  Technology Solutions Intern
@@ -30,6 +34,8 @@ Jul–Aug 2024  ·  Shanghai, China
 
 [Download internship certificate (PDF)](https://guanhao.me/resume/guanhao-wang-iqvia-internship-certificate.pdf)
 
+
+---
 
 ## Selected Projects
 
@@ -69,6 +75,8 @@ Jan 2026  ·  Solo Developer, Gameplay Designer, and Art Director  ·  Unity 6, 
 * Linked vegetation loss and industrial pollution to changes in dust, sky color, and heat distortion so players could see the environmental effects of their decisions.
 
 
+---
+
 ## Publication
 
 ### Human Computer Interaction in Indie Games
@@ -79,6 +87,8 @@ Jan 2026  ·  Solo Developer, Gameplay Designer, and Art Director  ·  Unity 6, 
 
 [Publication and DOI](https://lnep.ewaoa.com/article/view/5390)
 
+
+---
 
 ## Honors & Awards
 
@@ -96,6 +106,8 @@ Fall 2023–Spring 2025
 
 2024
 
+
+---
 
 ## Technical Skills
 
