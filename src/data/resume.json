@@ -292,10 +292,6 @@
             "description": "C#、C/C++、HLSL、Python、TypeScript、JavaScript、Java、SQL、R、Three.js、Git、Jira"
           },
           {
-            "title": "全栈开发",
-            "description": "React、FastAPI、REST API、MySQL、Redis、Docker、Nginx、GitLab CI/CD"
-          },
-          {
             "title": "游戏与交互",
             "description": "Unity（HDRP、Shader Graph、ProBuilder、Terrain Tools）、Unreal Engine、Blender、Figma、ESP32、Arduino"
           },

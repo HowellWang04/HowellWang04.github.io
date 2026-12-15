@@ -36,17 +36,17 @@ const facts = [
   { label: { en: "Date", zh: "日期" }, value: details.duration },
 ];
 
-// The level map: the four levels and the ending, each with a short clip from inside the level (its picture until the
-// clip is there), taped beside the place on the map where it starts. at: that place (see LevelMap); pin: how far its marker
-// stands off it, where the marker would cover the framed gate or dormitory; card: where the clip sits, centre in
-// metres on the map.
+// The level map: the four levels and the ending, each with a still from inside the level, taken from its opening
+// clip where the chapter title shows in full, taped beside the place on the map where it starts. at: that place (see
+// LevelMap); pin: how far its marker stands off it, where the marker would cover the framed gate or dormitory; card:
+// where the still sits, centre in metres on the map.
 const levelStops = [
-  { src: asset("route-gate"), clip: clip("level-gate"), at: "start", pin: [24, 2], card: [600, 622], stage: { en: "01 The Factory Gate", zh: "01 厂区大门" } },
-  { src: asset("route-room207"), clip: clip("level-dormitory"), at: "door", pin: [30, -26], card: [560, 465], stage: { en: "02 The Dormitory", zh: "02 宿舍楼" } },
-  { src: asset("route-ride"), clip: clip("level-lower-station"), at: "coal", pin: [-34, -21], loose: true, card: [170, 318], to: [96, 359], stage: { en: "03 The Lower Station", zh: "03 索道下站" } },
-  { src: asset("route-diary"), clip: clip("level-upper-station"), at: "summit", card: [600, 74], stage: { en: "04 The Upper Station", zh: "04 索道上站" } },
-  { src: asset("route-ridge"), clip: clip("level-ending"), at: "lookout", card: [985, 250], mark: "✕", to: [1062, 182], stage: { en: "Ending", zh: "结局" } },
-].map((stop) => ({ ...stop, clip: hasFile(stop.clip) ? stop.clip : undefined }));
+  { src: asset("level-gate"), at: "start", pin: [24, 2], card: [600, 622], stage: { en: "01 The Factory Gate", zh: "01 厂区大门" } },
+  { src: asset("level-dormitory"), at: "door", pin: [30, -26], card: [560, 465], stage: { en: "02 The Dormitory", zh: "02 宿舍楼" } },
+  { src: asset("level-lower-station"), at: "coal", pin: [-34, -21], loose: true, card: [170, 318], to: [96, 359], stage: { en: "03 The Lower Station", zh: "03 索道下站" } },
+  { src: asset("level-upper-station"), at: "summit", card: [600, 74], stage: { en: "04 The Upper Station", zh: "04 索道上站" } },
+  { src: asset("route-ridge"), at: "lookout", card: [985, 250], mark: "✕", to: [1062, 182], stage: { en: "Ending", zh: "结局" } },
+];
 
 // The two kinds of Echo under the capture clips, drawn as two ink stamps like the game's ECHO stamp, each with one
 // line on what that kind does for the story and for exploring.

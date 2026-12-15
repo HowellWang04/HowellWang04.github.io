@@ -92,8 +92,6 @@ gwang284@wisc.edu  |  +1 6084403924  |  +86 19921697926
 
 **编程与工具**  C#、C/C++、HLSL、Python、TypeScript、JavaScript、Java、SQL、R、Three.js、Git、Jira
 
-**全栈开发**  React、FastAPI、REST API、MySQL、Redis、Docker、Nginx、GitLab CI/CD
-
 **游戏与交互**  Unity（HDRP、Shader Graph、ProBuilder、Terrain Tools）、Unreal Engine、Blender、Figma、ESP32、Arduino
 
 **语言**  中文母语，英语流利，日语基础
