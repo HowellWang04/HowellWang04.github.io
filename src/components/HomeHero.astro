@@ -1,5 +1,8 @@
 ---
 const portrait = "/portrait/guanhao-portrait-selected-171840.png";
+// The cutout was matted on a light backdrop, so its soft hair edge is a light grey that glows on the dark page.
+// The dark theme shows a copy with that edge and the light specks near it recoloured to the hair's own dark tone.
+const portraitDark = "/portrait/guanhao-portrait-selected-171840-dark.png";
 ---
 
 <!-- Full-screen opening: the cutout portrait stands on the page background in front of the name, set very large,
@@ -19,6 +22,16 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
         width="1026"
         height="1280"
         fetchpriority="high"
+        decoding="async"
+        data-hero-portrait
+      />
+      <img
+        class="hero-portrait hero-portrait-dark"
+        src={portraitDark}
+        alt="Portrait of Guanhao Wang"
+        width="1026"
+        height="1280"
+        loading="lazy"
         decoding="async"
         data-hero-portrait
       />
@@ -49,9 +62,9 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     teardownHero?.();
     teardownHero = undefined;
     const inner = hero?.querySelector<HTMLElement>("[data-hero-inner]");
-    const portrait = hero?.querySelector<HTMLImageElement>("[data-hero-portrait]");
+    const portrait = hero ? Array.from(hero.querySelectorAll<HTMLImageElement>("[data-hero-portrait]")) : [];
     const name = hero?.querySelector<HTMLElement>("[data-hero-name]");
-    if (!hero || !inner || !portrait || !name) return;
+    if (!hero || !inner || !portrait.length || !name) return;
     const firstVisit = !hero.dataset.played;
     hero.dataset.played = "true";
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -75,7 +88,7 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
       intro.progress(1).kill();
       parallax.scrollTrigger?.kill();
       parallax.kill();
-      gsap.set([inner, portrait, name], { clearProps: "transform,translate,opacity" });
+      gsap.set([inner, ...portrait, name], { clearProps: "transform,translate,opacity" });
     };
   };
 
@@ -156,6 +169,11 @@ const portrait = "/portrait/guanhao-portrait-selected-171840.png";
     user-select: none;
     pointer-events: none;
   }
+
+  /* One portrait per theme. The dark copy loads lazily, so the light theme never fetches it. */
+  .hero-portrait-dark { display: none; }
+  :global(html[data-theme="dark"]) .hero-portrait { display: none; }
+  :global(html[data-theme="dark"]) .hero-portrait-dark { display: block; }
 
   /* The name stands to the left of the head, set like a poster in tall, upright display faces (condensed Bricolage
      Grotesque in English, ZCOOL QingKe HuangYou squeezed to the same narrow build in Chinese, both in fonts.css), in a pale blue-grey taken from the
