@@ -30,7 +30,7 @@ const CardContent = projectId ? "div" : "a";
 
 <div
   data-reveal
-  class="reveal-card card-press relative rounded-xl bg-base-100 transition-[transform,box-shadow] duration-100 ease-in-out"
+  class="reveal-card card-press relative rounded-xl bg-base-100 transition-[transform,box-shadow] duration-150 ease-in-out"
 >
   {pageUrl && <a href={pageUrl} class="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4">
     <span class="sr-only"><LocalizedText en={`Open the ${title} project page`} zh={`打开 ${titleZh ?? title} 项目页面`} /></span>
