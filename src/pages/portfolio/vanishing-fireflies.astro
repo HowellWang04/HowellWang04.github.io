@@ -10,6 +10,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import LocalizedText from "../../components/LocalizedText.astro";
 import SectionBar from "../../components/SectionBar.astro";
 import KuramotoDemo from "../../components/KuramotoDemo.astro";
+import FireflyWiring from "../../components/FireflyWiring.astro";
 import { featuredProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
 
@@ -49,7 +50,8 @@ const clip = (name: string) => ({ src: `/vanishing-fireflies/clips/${name}.mp4`,
 
 // One card per part of the installation the video shows, each with its clips and the page of the portfolio PDF that
 // breaks it down. The kicker is that spread's section label. demo: the card ends with the live Kuramoto model.
-const chapters: { id: string; kicker: Text; title: Text; summary: Text; pdf: string; demo?: boolean; clips: { clip: ReturnType<typeof clip>; label: Text; text: Text }[] }[] = [
+// wiring: the card ends with the wiring diagram.
+const chapters: { id: string; kicker: Text; title: Text; summary: Text; pdf: string; demo?: boolean; wiring?: boolean; clips: { clip: ReturnType<typeof clip>; label: Text; text: Text }[] }[] = [
   {
     id: "experience",
     kicker: t("Interaction", "交互"),
@@ -79,6 +81,7 @@ const chapters: { id: string; kicker: Text; title: Text; summary: Text; pdf: str
     title: t("Sensing", "传感"),
     summary: t("Two sensors per zone turn a visitor’s distance and light into one disturbance value.", "每个分区两个传感器，把参与者的距离和光亮变成同一个扰动值。"),
     pdf: "6",
+    wiring: true,
     clips: [
       { clip: clip("radar"), label: t("01 / HLK-LD2410B mmWave radar", "01 / HLK-LD2410B 毫米波雷达"), text: t("A hand moved up to the radar takes the distance in the readout to almost zero.", "手靠近雷达，读数里的距离降到几乎为零。") },
       { clip: clip("light"), label: t("02 / TEMT6000 light sensor", "02 / TEMT6000 光照传感器"), text: t("Covering the sensor takes its reading from about 500 lux to almost zero.", "盖住传感器，读数从大约 500 lux 降到几乎为零。") },
@@ -208,6 +211,11 @@ const links = [
               </p>
               <KuramotoDemo />
             </div>
+          )}
+          {chapter.wiring && (
+            <FireflyWiring>
+              <LocalizedText en="Wiring diagram, drawn from the pin table in the firmware. Each zone has its own radar, light sensor and LED strip, and the third strip runs the background swarm. The sensors take power from a breadboard rail fed by the ESP32, the strips from an external 5V supply, and all grounds are tied together." zh="接线图，按固件里的引脚表绘制。每个分区有自己的雷达、光照传感器和灯带，第三条灯带是背景灯群。传感器从面包板电源轨取电，电源轨由 ESP32 供电；灯带用外接 5V 电源；所有地线连在一起。" />
+            </FireflyWiring>
           )}
           <a class="vf-pdf-link" href={pdfHref(chapter.pdf)} target="_blank" rel="noopener noreferrer">
             <LocalizedText en={`Full breakdown in the portfolio PDF · p. ${pages(chapter.pdf)}`} zh={`完整拆解见作品集 PDF 第 ${pages(chapter.pdf)} 页`} /> <span aria-hidden="true">↗</span>
