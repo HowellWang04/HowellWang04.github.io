@@ -116,8 +116,8 @@ export const projectDetails: Record<string, ProjectDetails> = {
         },
         details: [
           {
-            en: "By default, mining costs 450 and pays out 900 in three stages, a factory costs 1,200, and planting costs 2 per tree. Factory income starts at 1.5 per second for the first factory with a soft cap of 6 per second, so diminishing returns limit income while the ecological cost keeps growing.",
-            zh: "默认参数下，采矿花费 450，分三个阶段共返还 900，建厂花费 1,200，植树每棵花费 2。第一座工厂每秒产出 1.5，总收入的软上限为每秒 6，边际收益递减限制了收入，生态代价却持续增长。",
+            en: "By default, mining costs 450 and pays out 900 in three stages, a factory costs 1,000, and planting costs 2 per tree. Factory income starts at 1.5 per second for the first factory with a soft cap of 6 per second, so diminishing returns limit income while the ecological cost keeps growing.",
+            zh: "默认参数下，采矿花费 450，分三个阶段共返还 900，建厂花费 1,000，植树每棵花费 2。第一座工厂每秒产出 1.5，总收入的软上限为每秒 6，边际收益递减限制了收入，生态代价却持续增长。",
           },
           {
             en: "Each factory's pollution removes 0.6 trees per second by default, even with the economy toggle off. A timer batches tree removal and refreshes the environment. Removing factories stops their pollution so vegetation can recover.",
