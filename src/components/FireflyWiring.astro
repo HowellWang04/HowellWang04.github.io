@@ -11,16 +11,16 @@ type Text = { en: string; zh: string };
 const t = (en: string, zh: string): Text => ({ en, zh });
 
 const columns = [
-  { x: 100, label: t("01 · Visitor", "01 · 参与者") },
-  { x: 325, label: t("02 · Sense", "02 · 感知") },
-  { x: 710, label: t("03 · Decide", "03 · 计算") },
-  { x: 1070, label: t("04 · Respond", "04 · 回应") },
+  { x: 100, label: t("Visitor", "参与者") },
+  { x: 325, label: t("Sense", "感知") },
+  { x: 710, label: t("Decide", "计算") },
+  { x: 1070, label: t("Respond", "回应") },
 ];
 
 // One band per zone, plus the background strip. dy shifts the zone layout down.
 const zones = [
-  { dy: 0, label: t("Zone 1 · left", "分区 1 · 左"), n: 1, tx: "GPIO32", rx: "GPIO33", adc: "GPIO34", data: "GPIO14" },
-  { dy: 240, label: t("Zone 2 · right", "分区 2 · 右"), n: 2, tx: "GPIO25", rx: "GPIO26", adc: "GPIO35", data: "GPIO13" },
+  { dy: 0, label: t("Zone 1", "分区 1 · 左"), n: 1, tx: "GPIO32", rx: "GPIO33", adc: "GPIO34", data: "GPIO14" },
+  { dy: 240, label: t("Zone 2", "分区 2 · 右"), n: 2, tx: "GPIO25", rx: "GPIO26", adc: "GPIO35", data: "GPIO13" },
 ];
 
 // A smooth left-to-right connector.
