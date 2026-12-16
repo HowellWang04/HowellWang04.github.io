@@ -2,9 +2,7 @@
 // How the Vanishing Fireflies installation is connected, drawn as an interaction map rather than a schematic: what a
 // visitor does, which sensor notices it, how the ESP32 turns it into disturbance, and how each LED strip answers.
 // Every interface is still named on the line it travels along, taken from the pin table in the firmware
-// (firmware/fireflies_main/README.md and fireflies_main.ino). Power sits in one row at the bottom: the sensors take
-// VCC and GND from a breadboard rail fed by the ESP32 (which ESP32 pin fed it was not recorded, so it is not named),
-// the strips take 5V and GND from an external supply, and all grounds are tied together. The LED data lines run straight
+// (firmware/fireflies_main/README.md and fireflies_main.ino). The LED data lines run straight
 // from the GPIO pins.
 // Text is English and Chinese, switched by the language toggle through data-en / data-zh like the rest of the site.
 type Text = { en: string; zh: string };
@@ -33,9 +31,9 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
 
 <figure class="fw">
   <div class="fw-scroll">
-    <svg class="fw-svg" viewBox="0 0 1200 730" role="img" aria-labelledby="fw-title fw-desc">
+    <svg class="fw-svg" viewBox="0 0 1200 650" role="img" aria-labelledby="fw-title fw-desc">
       <title id="fw-title">How the Vanishing Fireflies installation is connected</title>
-      <desc id="fw-desc">In each zone, a visitor walking closer is noticed by an HLK-LD2410B mmWave radar on a UART (radar TX to ESP32 RX, radar RX from ESP32 TX), and a visitor bringing in light is noticed by a TEMT6000 light sensor on an analog input. The ESP32 turns distance and light into a disturbance value for that zone and drives its WS2812B strip on one data pin. Zone 1 uses GPIO32, GPIO33, GPIO34 and GPIO14; zone 2 uses GPIO25, GPIO26, GPIO35 and GPIO13. A third 300-LED background strip on GPIO27 is never disturbed. The sensors take power from a breadboard rail fed by the ESP32, the strips from an external 5V supply, and all grounds are shared.</desc>
+      <desc id="fw-desc">In each zone, a visitor walking closer is noticed by an HLK-LD2410B mmWave radar on a UART (radar TX to ESP32 RX, radar RX from ESP32 TX), and a visitor bringing in light is noticed by a TEMT6000 light sensor on an analog input. The ESP32 turns distance and light into a disturbance value for that zone and drives its WS2812B strip on one data pin. Zone 1 uses GPIO32, GPIO33, GPIO34 and GPIO14; zone 2 uses GPIO25, GPIO26, GPIO35 and GPIO13. A third 300-LED background strip on GPIO27 is never disturbed.</desc>
 
       <defs>
         <marker id="fw-arrow-cool" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="fw-head-cool" /></marker>
@@ -126,14 +124,6 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
       <text class="fw-title" x="1070" y="588" data-en="LED strip 3" data-zh="灯带 3">LED strip 3</text>
       <text class="fw-part" x="1070" y="606" data-en="WS2812B · 300 LEDs · 35 fireflies" data-zh="WS2812B · 300 颗 · 35 只萤火虫">WS2812B · 300 LEDs · 35 fireflies</text>
 
-      <!-- Power. -->
-      <text class="fw-band-label" x="26" y="676" data-en="Power" data-zh="供电">Power</text>
-      <rect class="fw-power" x="20" y="684" width="470" height="34" rx="17" />
-      <text class="fw-power-text" x="255" y="706" data-en="Sensors · VCC + GND from a breadboard rail fed by the ESP32" data-zh="传感器 · VCC 和 GND 来自面包板电源轨，由 ESP32 供电">Sensors · VCC + GND from a breadboard rail fed by the ESP32</text>
-      <rect class="fw-power" x="505" y="684" width="400" height="34" rx="17" />
-      <text class="fw-power-text" x="705" y="706" data-en="LED strips · 5V + GND from an external 5V supply" data-zh="灯带 · 5V 和 GND 来自外接 5V 电源">LED strips · 5V + GND from an external 5V supply</text>
-      <rect class="fw-power" x="920" y="684" width="260" height="34" rx="17" />
-      <text class="fw-power-text" x="1050" y="706" data-en="All grounds tied together" data-zh="所有地线连在一起">All grounds tied together</text>
     </svg>
   </div>
   <figcaption class="fw-caption"><slot /></figcaption>
@@ -205,8 +195,6 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
   .fw-led { fill: rgb(242 220 122 / 0.22); }
   .fw-led-on { fill: #f2dc7a; filter: drop-shadow(0 0 3px rgb(242 220 122 / 0.9)); }
 
-  .fw-power { fill: rgb(226 131 106 / 0.08); stroke: rgb(226 131 106 / 0.45); }
-  .fw-power-text { font-size: 12px; opacity: 0.85; }
 
   .fw-caption {
     display: block;
