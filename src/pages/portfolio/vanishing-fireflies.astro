@@ -50,7 +50,7 @@ const clip = (name: string) => ({ src: `/vanishing-fireflies/clips/${name}.mp4`,
 
 // One card per part of the installation the video shows, each with its clips and the page of the portfolio PDF that
 // breaks it down. The kicker is that spread's section label. demo: the card ends with the live Kuramoto model.
-// wiring: the card ends with the wiring diagram.
+// wiring: the card ends with the map of how the parts are connected.
 const chapters: { id: string; kicker: Text; title: Text; summary: Text; pdf: string; demo?: boolean; wiring?: boolean; clips: { clip: ReturnType<typeof clip>; label: Text; text: Text }[] }[] = [
   {
     id: "experience",
@@ -214,7 +214,7 @@ const links = [
           )}
           {chapter.wiring && (
             <FireflyWiring>
-              <LocalizedText en="Wiring diagram, drawn from the pin table in the firmware. Each zone has its own radar, light sensor and LED strip, and the third strip runs the background swarm. The sensors take power from a breadboard rail fed by the ESP32, the strips from an external 5V supply, and all grounds are tied together." zh="接线图，按固件里的引脚表绘制。每个分区有自己的雷达、光照传感器和灯带，第三条灯带是背景灯群。传感器从面包板电源轨取电，电源轨由 ESP32 供电；灯带用外接 5V 电源；所有地线连在一起。" />
+              <LocalizedText en="How the parts are connected, from what a visitor does to how the fireflies answer. Each zone has its own radar, light sensor and LED strip, and the third strip runs the background swarm. Every pin on the lines comes from the pin table in the firmware." zh="各个元件怎么连接：从参与者做了什么，到萤火虫怎么回应。每个分区有自己的雷达、光照传感器和灯带，第三条灯带是背景灯群。线上标的每个引脚都来自固件里的引脚表。" />
             </FireflyWiring>
           )}
           <a class="vf-pdf-link" href={pdfHref(chapter.pdf)} target="_blank" rel="noopener noreferrer">

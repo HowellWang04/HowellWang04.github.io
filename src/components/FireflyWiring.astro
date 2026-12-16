@@ -1,153 +1,139 @@
 ---
-// The wiring of the Vanishing Fireflies installation, drawn from the pin table in the firmware
-// (firmware/fireflies_main/README.md and fireflies_main.ino). Each zone has its own radar, light sensor and LED strip;
-// the third strip is the background swarm. The sensors take power from a breadboard rail fed by the ESP32, the strips
-// from an external 5V supply, and every ground is tied together. The LED data lines run straight from the GPIO pins,
-// with no resistor or level shifter. Which ESP32 power pin fed the rail was not recorded, so the diagram does not say.
-// Signal lines are coloured by kind: LED data, UART, analog, power and ground.
+// How the Vanishing Fireflies installation is connected, drawn as an interaction map rather than a schematic: what a
+// visitor does, which sensor notices it, how the ESP32 turns it into disturbance, and how each LED strip answers.
+// Every interface is still named on the line it travels along, taken from the pin table in the firmware
+// (firmware/fireflies_main/README.md and fireflies_main.ino). Power sits in one row at the bottom: the sensors take
+// VCC and GND from a breadboard rail fed by the ESP32 (which ESP32 pin fed it was not recorded, so it is not named),
+// the strips take 5V and GND from an external supply, and all grounds are tied together. The LED data lines run straight
+// from the GPIO pins.
+// Text is English and Chinese, switched by the language toggle through data-en / data-zh like the rest of the site.
+type Text = { en: string; zh: string };
+const t = (en: string, zh: string): Text => ({ en, zh });
+
+const columns = [
+  { x: 100, label: t("01 · Visitor", "01 · 参与者") },
+  { x: 325, label: t("02 · Sense", "02 · 感知") },
+  { x: 710, label: t("03 · Decide", "03 · 计算") },
+  { x: 1070, label: t("04 · Respond", "04 · 回应") },
+];
+
+// One band per zone, plus the background strip. dy shifts the zone layout down.
+const zones = [
+  { dy: 0, label: t("Zone 1 · left", "分区 1 · 左"), n: 1, tx: "GPIO32", rx: "GPIO33", adc: "GPIO34", data: "GPIO14" },
+  { dy: 240, label: t("Zone 2 · right", "分区 2 · 右"), n: 2, tx: "GPIO25", rx: "GPIO26", adc: "GPIO35", data: "GPIO13" },
+];
+
+// A smooth left-to-right connector.
+const curve = (x1: number, y1: number, x2: number, y2: number) => {
+  const k = (x2 - x1) * 0.45;
+  return `M${x1} ${y1} C${x1 + k} ${y1}, ${x2 - k} ${y2}, ${x2} ${y2}`;
+};
+const leds = Array.from({ length: 11 }, (_, i) => i);
 ---
 
 <figure class="fw">
   <div class="fw-scroll">
-    <svg class="fw-svg" viewBox="0 0 980 750" role="img" aria-labelledby="fw-title fw-desc">
-      <title id="fw-title">Vanishing Fireflies wiring diagram</title>
-      <desc id="fw-desc">An ESP32 in the middle. On each side, an HLK-LD2410B radar on a UART (radar TX to ESP32 RX, radar RX to ESP32 TX), a TEMT6000 light sensor on an analog input and a WS2812B strip on a data pin: zone 1 uses GPIO32, GPIO33, GPIO34 and GPIO14; zone 2 uses GPIO25, GPIO26, GPIO35 and GPIO13. A third 300-LED strip takes its data from GPIO27. The sensors are powered from a breadboard rail fed by the ESP32, the strips from an external 5V supply, and all grounds are common.</desc>
+    <svg class="fw-svg" viewBox="0 0 1200 730" role="img" aria-labelledby="fw-title fw-desc">
+      <title id="fw-title">How the Vanishing Fireflies installation is connected</title>
+      <desc id="fw-desc">In each zone, a visitor walking closer is noticed by an HLK-LD2410B mmWave radar on a UART (radar TX to ESP32 RX, radar RX from ESP32 TX), and a visitor bringing in light is noticed by a TEMT6000 light sensor on an analog input. The ESP32 turns distance and light into a disturbance value for that zone and drives its WS2812B strip on one data pin. Zone 1 uses GPIO32, GPIO33, GPIO34 and GPIO14; zone 2 uses GPIO25, GPIO26, GPIO35 and GPIO13. A third 300-LED background strip on GPIO27 is never disturbed. The sensors take power from a breadboard rail fed by the ESP32, the strips from an external 5V supply, and all grounds are shared.</desc>
 
-      <!-- Breadboard rails across the top. -->
-      <text class="fw-note" x="15" y="49">Breadboard power rail (+), fed from the ESP32</text>
-      <line class="w-pwr fw-rail" x1="15" y1="60" x2="965" y2="60" />
-      <line class="w-gnd fw-rail" x1="15" y1="85" x2="965" y2="85" />
-      <text class="fw-note" x="545" y="102">GND rail · common ground</text>
+      <defs>
+        <marker id="fw-arrow-cool" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="fw-head-cool" /></marker>
+        <marker id="fw-arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="fw-head-gold" /></marker>
+        <marker id="fw-arrow-soft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="fw-head-soft" /></marker>
+        <filter id="fw-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" /></filter>
+      </defs>
 
-      <!-- Sensor and ESP32 power stubs up to the rails. -->
-      <g class="w-pwr">
-        <line x1="60" y1="130" x2="60" y2="60" /><line x1="230" y1="130" x2="230" y2="60" />
-        <line x1="750" y1="130" x2="750" y2="60" /><line x1="920" y1="130" x2="920" y2="60" />
-        <line x1="460" y1="130" x2="460" y2="60" />
-      </g>
-      <g class="w-gnd">
-        <line x1="90" y1="130" x2="90" y2="85" /><line x1="260" y1="130" x2="260" y2="85" />
-        <line x1="720" y1="130" x2="720" y2="85" /><line x1="890" y1="130" x2="890" y2="85" />
-        <line x1="520" y1="130" x2="520" y2="85" />
-        <!-- The rail ground tied to the supply ground. -->
-        <polyline points="15,85 15,670 890,670" />
-      </g>
-      <g class="fw-dot dot-pwr">
-        <circle cx="60" cy="60" r="4" /><circle cx="230" cy="60" r="4" /><circle cx="750" cy="60" r="4" />
-        <circle cx="920" cy="60" r="4" /><circle cx="460" cy="60" r="4" />
-      </g>
-      <g class="fw-dot dot-gnd">
-        <circle cx="90" cy="85" r="4" /><circle cx="260" cy="85" r="4" /><circle cx="720" cy="85" r="4" />
-        <circle cx="890" cy="85" r="4" /><circle cx="520" cy="85" r="4" /><circle cx="15" cy="85" r="4" />
-      </g>
+      {columns.map((c) => (
+        <text class="fw-col" x={c.x} y="40" data-en={c.label.en} data-zh={c.label.zh}>{c.label.en}</text>
+      ))}
 
-      <!-- Signal lines, zone 1 (left). -->
-      <polyline class="w-uart" points="155,230 155,315 370,315" />
-      <polyline class="w-uart" points="125,230 125,340 370,340" />
-      <polyline class="w-adc" points="290,230 290,290 370,290" />
-      <line class="w-data" x1="350" y1="425" x2="370" y2="425" />
-      <!-- Signal lines, zone 2 (right). -->
-      <polyline class="w-uart" points="825,230 825,315 610,315" />
-      <polyline class="w-uart" points="855,230 855,340 610,340" />
-      <polyline class="w-adc" points="690,230 690,290 610,290" />
-      <line class="w-data" x1="630" y1="425" x2="610" y2="425" />
+      <!-- Zone bands. -->
+      {zones.map((z) => (
+        <g>
+          <rect class="fw-band" x="10" y={70 + z.dy} width="1180" height="220" rx="14" />
+          <text class="fw-band-label" x="26" y={92 + z.dy} data-en={z.label.en} data-zh={z.label.zh}>{z.label.en}</text>
+        </g>
+      ))}
+      <rect class="fw-band" x="10" y="550" width="1180" height="90" rx="14" />
+      <text class="fw-band-label" x="26" y="572" data-en="Background" data-zh="背景">Background</text>
+
+      <!-- The ESP32, across all three bands. -->
+      <rect class="fw-mcu-glow" x="620" y="90" width="180" height="540" rx="16" filter="url(#fw-glow)" />
+      <rect class="fw-card fw-mcu" x="620" y="90" width="180" height="540" rx="16" />
+      <text class="fw-title fw-gold" x="710" y="120">ESP32-WROOM</text>
+      <text class="fw-role" x="710" y="140" data-en="the controller" data-zh="控制器">the controller</text>
+
+      {zones.map((z) => (
+        <g>
+          <!-- Visitor actions. -->
+          <rect class="fw-chip" x="20" y={115 + z.dy} width="160" height="40" rx="20" />
+          <text class="fw-chip-text" x="100" y={140 + z.dy} data-en="Walks closer" data-zh="走近">Walks closer</text>
+          <rect class="fw-chip" x="20" y={215 + z.dy} width="160" height="40" rx="20" />
+          <text class="fw-chip-text" x="100" y={240 + z.dy} data-en="Brings in light" data-zh="带来光亮">Brings in light</text>
+          <path class="fw-flow-soft" d={`M180 ${135 + z.dy} L228 ${135 + z.dy}`} marker-end="url(#fw-arrow-soft)" />
+          <path class="fw-flow-soft" d={`M180 ${235 + z.dy} L228 ${235 + z.dy}`} marker-end="url(#fw-arrow-soft)" />
+
+          <!-- Sensors. -->
+          <rect class="fw-card" x="230" y={95 + z.dy} width="190" height="80" rx="12" />
+          <text class="fw-title" x="325" y={124 + z.dy} data-en="mmWave radar" data-zh="毫米波雷达">mmWave radar</text>
+          <text class="fw-part" x="325" y={141 + z.dy}>HLK-LD2410B</text>
+          <text class="fw-role" x="325" y={161 + z.dy} data-en="How close is someone?" data-zh="有人离得多近？">How close is someone?</text>
+          <rect class="fw-card" x="230" y={195 + z.dy} width="190" height="80" rx="12" />
+          <text class="fw-title" x="325" y={224 + z.dy} data-en="Light sensor" data-zh="光照传感器">Light sensor</text>
+          <text class="fw-part" x="325" y={241 + z.dy}>TEMT6000</text>
+          <text class="fw-role" x="325" y={261 + z.dy} data-en="How bright is the room?" data-zh="房间有多亮？">How bright is the room?</text>
+
+          <!-- Sensor lines into the ESP32, with their pins. -->
+          <path class="fw-flow-cool" d={curve(420, 135 + z.dy, 618, 158 + z.dy)} marker-end="url(#fw-arrow-cool)" />
+          <path class="fw-flow-cool" d={curve(420, 235 + z.dy, 618, 222 + z.dy)} marker-end="url(#fw-arrow-cool)" />
+          <rect class="fw-pill" x="462" y={118 + z.dy} width="116" height="54" rx="10" />
+          <text class="fw-pill-head" x="520" y={132 + z.dy}>UART</text>
+          <text class="fw-pill-text" x="520" y={148 + z.dy}>{`TX → ${z.tx}`}</text>
+          <text class="fw-pill-text" x="520" y={163 + z.dy}>{`RX ← ${z.rx}`}</text>
+          <rect class="fw-pill" x="462" y={210 + z.dy} width="116" height="38" rx="10" />
+          <text class="fw-pill-head" x="520" y={224 + z.dy} data-en="ANALOG" data-zh="模拟">ANALOG</text>
+          <text class="fw-pill-text" x="520" y={240 + z.dy}>{`SIG → ${z.adc}`}</text>
+
+          <!-- What the ESP32 does for this zone. -->
+          <text class="fw-role fw-light" x="710" y={180 + z.dy} data-en="distance + light" data-zh="距离 + 光亮">distance + light</text>
+          <text class="fw-role fw-light" x="710" y={198 + z.dy} data-en={`→ disturbance ${z.n}`} data-zh={`→ 扰动值 ${z.n}`}>{`→ disturbance ${z.n}`}</text>
+
+          <!-- ESP32 to this zone's strip. -->
+          <path class="fw-flow-gold" d={curve(800, 189 + z.dy, 958, 189 + z.dy)} marker-end="url(#fw-arrow-gold)" />
+          <rect class="fw-pill" x="819" y={171 + z.dy} width="120" height="36" rx="10" />
+          <text class="fw-pill-head" x="879" y={185 + z.dy} data-en="DATA" data-zh="数据">DATA</text>
+          <text class="fw-pill-text" x="879" y={200 + z.dy}>{`${z.data} → DIN`}</text>
+
+          <rect class="fw-card fw-strip" x="960" y={115 + z.dy} width="220" height="150" rx="12" />
+          {leds.map((i) => <circle class={i % 3 === 1 ? "fw-led fw-led-on" : "fw-led"} cx={982 + i * 17.6} cy={135 + z.dy} r="3" />)}
+          <text class="fw-title" x="1070" y={166 + z.dy} data-en={`LED strip ${z.n}`} data-zh={`灯带 ${z.n}`}>{`LED strip ${z.n}`}</text>
+          <text class="fw-part" x="1070" y={183 + z.dy} data-en="WS2812B · 60 LEDs · 8 fireflies" data-zh="WS2812B · 60 颗 · 8 只萤火虫">WS2812B · 60 LEDs · 8 fireflies</text>
+          <text class="fw-role" x="1070" y={210 + z.dy} data-en="Falls into step in the dark," data-zh="暗处逐渐同步闪烁，">Falls into step in the dark,</text>
+          <text class="fw-role" x="1070" y={228 + z.dy} data-en="scatters and fades when disturbed" data-zh="受到扰动时散开、变暗">scatters and fades when disturbed</text>
+        </g>
+      ))}
+
       <!-- Background strip. -->
-      <line class="w-data" x1="490" y1="470" x2="490" y2="560" />
+      <text class="fw-role fw-muted" x="100" y="600" data-en="Not affected by visitors" data-zh="不受参与者影响">Not affected by visitors</text>
+      <text class="fw-role fw-light" x="710" y="590" data-en="no disturbance," data-zh="没有扰动，">no disturbance,</text>
+      <text class="fw-role fw-light" x="710" y="608" data-en="free flicker" data-zh="自由闪烁">free flicker</text>
+      <path class="fw-flow-gold" d={curve(800, 595, 958, 595)} marker-end="url(#fw-arrow-gold)" />
+      <rect class="fw-pill" x="819" y="577" width="120" height="36" rx="10" />
+      <text class="fw-pill-head" x="879" y="591" data-en="DATA" data-zh="数据">DATA</text>
+      <text class="fw-pill-text" x="879" y="606">GPIO27 → DIN</text>
+      <rect class="fw-card fw-strip" x="960" y="560" width="220" height="70" rx="12" />
+      <text class="fw-title" x="1070" y="588" data-en="LED strip 3" data-zh="灯带 3">LED strip 3</text>
+      <text class="fw-part" x="1070" y="606" data-en="WS2812B · 300 LEDs · 35 fireflies" data-zh="WS2812B · 300 颗 · 35 只萤火虫">WS2812B · 300 LEDs · 35 fireflies</text>
 
-      <!-- Strip power from the external supply. -->
-      <g class="w-pwr">
-        <polyline points="60,455 60,650 920,650 920,455" />
-        <line x1="430" y1="615" x2="430" y2="650" />
-        <line x1="540" y1="690" x2="540" y2="650" />
-      </g>
-      <g class="w-gnd">
-        <line x1="90" y1="455" x2="90" y2="670" /><line x1="890" y1="455" x2="890" y2="670" />
-        <line x1="460" y1="615" x2="460" y2="670" />
-        <line x1="570" y1="690" x2="570" y2="670" />
-      </g>
-      <g class="fw-dot dot-pwr"><circle cx="430" cy="650" r="4" /><circle cx="540" cy="650" r="4" /></g>
-      <g class="fw-dot dot-gnd">
-        <circle cx="90" cy="670" r="4" /><circle cx="460" cy="670" r="4" /><circle cx="570" cy="670" r="4" />
-        <circle cx="15" cy="670" r="4" />
-      </g>
-
-      <!-- Zone 1 modules. -->
-      <rect class="fw-box" x="30" y="130" width="150" height="100" rx="6" />
-      <text class="fw-name" x="105" y="168">HLK-LD2410B</text>
-      <text class="fw-sub" x="105" y="186">mmWave radar 1</text>
-      <text class="fw-pin" x="60" y="145">VCC</text><text class="fw-pin" x="90" y="145">GND</text>
-      <text class="fw-pin" x="125" y="223">RX</text><text class="fw-pin" x="155" y="223">TX</text>
-
-      <rect class="fw-box" x="200" y="130" width="150" height="100" rx="6" />
-      <text class="fw-name" x="275" y="168">TEMT6000</text>
-      <text class="fw-sub" x="275" y="186">light sensor 1</text>
-      <text class="fw-pin" x="230" y="145">VCC</text><text class="fw-pin" x="260" y="145">GND</text>
-      <text class="fw-pin" x="290" y="223">SIG</text>
-
-      <rect class="fw-box fw-strip" x="30" y="400" width="320" height="55" rx="6" />
-      <text class="fw-name fw-left" x="110" y="423">WS2812B strip 1</text>
-      <text class="fw-sub fw-left" x="110" y="441">60 LEDs · zone 1</text>
-      <text class="fw-pin" x="60" y="450">5V</text><text class="fw-pin" x="90" y="450">GND</text>
-      <text class="fw-pin fw-right" x="342" y="429">DIN</text>
-
-      <!-- Zone 2 modules. -->
-      <rect class="fw-box" x="630" y="130" width="150" height="100" rx="6" />
-      <text class="fw-name" x="705" y="168">TEMT6000</text>
-      <text class="fw-sub" x="705" y="186">light sensor 2</text>
-      <text class="fw-pin" x="720" y="145">GND</text><text class="fw-pin" x="750" y="145">VCC</text>
-      <text class="fw-pin" x="690" y="223">SIG</text>
-
-      <rect class="fw-box" x="800" y="130" width="150" height="100" rx="6" />
-      <text class="fw-name" x="875" y="168">HLK-LD2410B</text>
-      <text class="fw-sub" x="875" y="186">mmWave radar 2</text>
-      <text class="fw-pin" x="890" y="145">GND</text><text class="fw-pin" x="920" y="145">VCC</text>
-      <text class="fw-pin" x="825" y="223">TX</text><text class="fw-pin" x="855" y="223">RX</text>
-
-      <rect class="fw-box fw-strip" x="630" y="400" width="320" height="55" rx="6" />
-      <text class="fw-name fw-right" x="870" y="423">WS2812B strip 2</text>
-      <text class="fw-sub fw-right" x="870" y="441">60 LEDs · zone 2</text>
-      <text class="fw-pin" x="890" y="450">GND</text><text class="fw-pin" x="920" y="450">5V</text>
-      <text class="fw-pin fw-left" x="638" y="429">DIN</text>
-
-      <!-- ESP32. -->
-      <rect class="fw-box fw-mcu" x="370" y="130" width="240" height="340" rx="8" />
-      <text class="fw-name fw-mcu-name" x="490" y="196">ESP32-WROOM</text>
-      <text class="fw-sub" x="490" y="214">controller</text>
-      <text class="fw-pin" x="460" y="145">PWR</text><text class="fw-pin" x="520" y="145">GND</text>
-      <g class="fw-gpio fw-left">
-        <text x="378" y="294">GPIO34 · ADC</text>
-        <text x="378" y="319">GPIO32 · RX</text>
-        <text x="378" y="344">GPIO33 · TX</text>
-        <text x="378" y="429">GPIO14</text>
-      </g>
-      <g class="fw-gpio fw-right">
-        <text x="602" y="294">ADC · GPIO35</text>
-        <text x="602" y="319">RX · GPIO25</text>
-        <text x="602" y="344">TX · GPIO26</text>
-        <text x="602" y="429">GPIO13</text>
-      </g>
-      <text class="fw-gpio" x="490" y="462">GPIO27</text>
-      <text class="fw-zone" x="190" y="385">Zone 1 · left</text>
-      <text class="fw-zone" x="790" y="385">Zone 2 · right</text>
-
-      <!-- Background strip and supply. -->
-      <rect class="fw-box fw-strip" x="370" y="560" width="240" height="55" rx="6" />
-      <text class="fw-name" x="490" y="592">WS2812B strip 3</text>
-      <text class="fw-sub" x="490" y="608">300 LEDs · background</text>
-      <text class="fw-pin" x="490" y="574">DIN</text>
-
-      <rect class="fw-box fw-supply" x="370" y="690" width="240" height="45" rx="6" />
-      <text class="fw-name" x="490" y="718">External 5V supply</text>
-      <text class="fw-pin" x="540" y="702">5V</text><text class="fw-pin" x="570" y="702">GND</text>
-
-      <!-- Legend. -->
-      <g class="fw-legend">
-        <line class="w-data" x1="660" y1="700" x2="690" y2="700" /><text x="698" y="704">LED data</text>
-        <line class="w-uart" x1="790" y1="700" x2="820" y2="700" /><text x="828" y="704">UART</text>
-        <line class="w-adc" x1="880" y1="700" x2="910" y2="700" /><text x="918" y="704">Analog</text>
-        <line class="w-pwr" x1="660" y1="725" x2="690" y2="725" /><text x="698" y="729">Power</text>
-        <line class="w-gnd" x1="790" y1="725" x2="820" y2="725" /><text x="828" y="729">Ground</text>
-      </g>
+      <!-- Power. -->
+      <text class="fw-band-label" x="26" y="676" data-en="Power" data-zh="供电">Power</text>
+      <rect class="fw-power" x="20" y="684" width="470" height="34" rx="17" />
+      <text class="fw-power-text" x="255" y="706" data-en="Sensors · VCC + GND from a breadboard rail fed by the ESP32" data-zh="传感器 · VCC 和 GND 来自面包板电源轨，由 ESP32 供电">Sensors · VCC + GND from a breadboard rail fed by the ESP32</text>
+      <rect class="fw-power" x="505" y="684" width="400" height="34" rx="17" />
+      <text class="fw-power-text" x="705" y="706" data-en="LED strips · 5V + GND from an external 5V supply" data-zh="灯带 · 5V 和 GND 来自外接 5V 电源">LED strips · 5V + GND from an external 5V supply</text>
+      <rect class="fw-power" x="920" y="684" width="260" height="34" rx="17" />
+      <text class="fw-power-text" x="1050" y="706" data-en="All grounds tied together" data-zh="所有地线连在一起">All grounds tied together</text>
     </svg>
   </div>
   <figcaption class="fw-caption"><slot /></figcaption>
@@ -156,52 +142,71 @@
 <style>
   .fw { margin-top: 2.5rem; }
 
-  /* On a narrow screen the diagram keeps a readable size and scrolls sideways. */
+  /* On a narrow screen the map keeps a readable size and scrolls sideways. */
   .fw-scroll { overflow-x: auto; }
 
   .fw-svg {
     display: block;
     width: 100%;
-    min-width: 44rem;
+    min-width: 52rem;
     height: auto;
-    font-family: var(--font-heading);
+    font-family: var(--font-body);
   }
-
-  .fw-svg line,
-  .fw-svg polyline { fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
-  .fw-svg .fw-rail { stroke-width: 4; }
-
-  .w-data { stroke: #f2dc7a; }
-  .w-uart { stroke: #8fc7d9; }
-  .w-adc { stroke: #c2a8ec; }
-  .w-pwr { stroke: #e2836a; }
-  .w-gnd { stroke: #8b9099; }
-  .dot-pwr { fill: #e2836a; }
-  .dot-gnd { fill: #8b9099; }
-
-  .fw-box {
-    fill: #11151c;
-    stroke: color-mix(in oklab, #ece6d4 35%, transparent);
-    stroke-width: 1.5;
-  }
-  .fw-mcu { fill: #141a22; stroke: #f2dc7a; }
-  .fw-strip { stroke-dasharray: 3 4; }
 
   .fw-svg text { fill: #ece6d4; text-anchor: middle; }
-  .fw-svg .fw-left text,
-  .fw-svg text.fw-left { text-anchor: start; }
-  .fw-svg .fw-right text,
-  .fw-svg text.fw-right { text-anchor: end; }
 
-  .fw-name { font-size: 14px; font-weight: 700; }
-  .fw-mcu-name { font-size: 16px; fill: #f2dc7a !important; }
-  .fw-sub { font-size: 11.5px; opacity: 0.7; }
-  .fw-pin { font-size: 10px; font-weight: 700; opacity: 0.85; }
-  .fw-gpio { font-size: 11.5px; font-weight: 600; }
-  .fw-gpio text, text.fw-gpio { fill: #f2dc7a; }
-  .fw-zone { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
-  .fw-note { font-size: 11px; opacity: 0.7; text-anchor: start !important; }
-  .fw-legend text { font-size: 11.5px; text-anchor: start; opacity: 0.85; }
+  .fw-col {
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    fill: #f2dc7a !important;
+  }
+
+  .fw-band { fill: rgb(236 230 212 / 0.03); stroke: rgb(236 230 212 / 0.08); }
+  .fw-svg .fw-band-label {
+    font-family: var(--font-heading);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-anchor: start;
+    opacity: 0.45;
+  }
+
+  .fw-card { fill: #12161d; stroke: rgb(236 230 212 / 0.22); stroke-width: 1.25; }
+  .fw-mcu { fill: #151a21; stroke: #f2dc7a; stroke-width: 1.5; }
+  .fw-mcu-glow { fill: none; stroke: rgb(242 220 122 / 0.35); stroke-width: 6; }
+  .fw-strip { stroke: rgb(242 220 122 / 0.45); }
+
+  .fw-title { font-size: 15px; font-weight: 700; }
+  .fw-gold { fill: #f2dc7a !important; font-size: 16px; }
+  .fw-part { font-family: var(--font-heading); font-size: 10.5px; opacity: 0.6; }
+  .fw-role { font-size: 12.5px; opacity: 0.82; }
+  .fw-light { fill: #f6ecc0 !important; }
+  .fw-muted { font-style: italic; opacity: 0.5; }
+
+  .fw-chip { fill: rgb(236 230 212 / 0.06); stroke: rgb(236 230 212 / 0.35); stroke-dasharray: 4 4; }
+  .fw-chip-text { font-size: 13px; font-weight: 600; }
+
+  .fw-svg path[class^="fw-flow"] { fill: none; stroke-width: 2; stroke-linecap: round; }
+  .fw-flow-cool { stroke: #8fc7d9; }
+  .fw-flow-gold { stroke: #f2dc7a; }
+  .fw-flow-soft { stroke: rgb(236 230 212 / 0.45); stroke-dasharray: 4 4; }
+  .fw-head-cool { fill: #8fc7d9; }
+  .fw-head-gold { fill: #f2dc7a; }
+  .fw-head-soft { fill: rgb(236 230 212 / 0.45); }
+
+  .fw-pill { fill: #0b0e13; stroke: rgb(236 230 212 / 0.18); }
+  .fw-pill-head { font-family: var(--font-heading); font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; opacity: 0.55; }
+  .fw-pill-text { font-family: var(--font-heading); font-size: 11px; font-weight: 700; fill: #f2dc7a !important; }
+
+  .fw-led { fill: rgb(242 220 122 / 0.22); }
+  .fw-led-on { fill: #f2dc7a; filter: drop-shadow(0 0 3px rgb(242 220 122 / 0.9)); }
+
+  .fw-power { fill: rgb(226 131 106 / 0.08); stroke: rgb(226 131 106 / 0.45); }
+  .fw-power-text { font-size: 12px; opacity: 0.85; }
 
   .fw-caption {
     display: block;
