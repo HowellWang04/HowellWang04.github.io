@@ -204,8 +204,8 @@ export const projectDetails: Record<string, ProjectDetails> = {
         title: { en: "Shoot What Grandpa Saw", zh: "拍下外公看过的地方" },
         tools: "Unity 6 · CameraStateMachine · EchoTargetDetector · EchoNoteReveal",
         summary: {
-          en: "Traces of Grandpa's time around the plant are called Echoes. When one fills the center of the shot and nothing blocks it, the frame turns yellow. When the player adds that photo to the scrapbook, a handwritten note from the protagonist comes with it.",
-          zh: "工厂里外公那个年代留下的痕迹叫作回响。回响在画面中央、足够大并且没有被挡住时，取景框会变黄。玩家把这张照片放进手账，旁边会带出一张主角写的手写便签。",
+          en: "Some photos capture an Echo, a place or object from Grandpa's story. When one fills the center of the shot and nothing blocks it, the frame turns yellow. When the player adds that photo to the scrapbook, a handwritten note from the protagonist comes with it.",
+          zh: "有些照片会拍到回响，也就是外公故事里出现过的地方或物件。回响在画面中央、足够大并且没有被挡住时，取景框会变黄。玩家把这张照片放进手账，旁边会带出一张主角写的手写便签。",
         },
         // The page shows this part in clips; the full breakdown is in the portfolio PDF.
         details: [],
