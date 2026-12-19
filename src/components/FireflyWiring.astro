@@ -60,7 +60,10 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
       <rect class="fw-mcu-glow" x="620" y="90" width="180" height="540" rx="16" filter="url(#fw-glow)" />
       <rect class="fw-card fw-mcu" x="620" y="90" width="180" height="540" rx="16" />
       <text class="fw-title fw-gold" x="710" y="120">ESP32-WROOM</text>
-      <text class="fw-role" x="710" y="140" data-en="the controller" data-zh="控制器">the controller</text>
+      <text class="fw-role" x="710" y="140" data-en="the microcontroller" data-zh="微控制器">the microcontroller</text>
+      <!-- Dashed lines across the controller where the bands meet, one section per band. -->
+      <line class="fw-mcu-divider" x1="621" y1="300" x2="799" y2="300" />
+      <line class="fw-mcu-divider" x1="621" y1="540" x2="799" y2="540" />
 
       {zones.map((z) => (
         <g>
@@ -106,7 +109,7 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
           <rect class="fw-card fw-strip" x="960" y={115 + z.dy} width="220" height="150" rx="12" />
           {leds.map((i) => <circle class={i % 3 === 1 ? "fw-led fw-led-on" : "fw-led"} cx={982 + i * 17.6} cy={135 + z.dy} r="3" />)}
           <text class="fw-title" x="1070" y={166 + z.dy} data-en={`LED strip ${z.n}`} data-zh={`灯带 ${z.n}`}>{`LED strip ${z.n}`}</text>
-          <text class="fw-part" x="1070" y={183 + z.dy} data-en="WS2812B · 60 LEDs · 8 fireflies" data-zh="WS2812B · 60 颗 · 8 只萤火虫">WS2812B · 60 LEDs · 8 fireflies</text>
+          <text class="fw-part" x="1070" y={183 + z.dy} data-en="WS2812B / 60 LEDs / 8 fireflies" data-zh="WS2812B / 60 颗 / 8 只萤火虫">WS2812B / 60 LEDs / 8 fireflies</text>
           <text class="fw-role" x="1070" y={210 + z.dy} data-en="Falls into step in the dark," data-zh="暗处逐渐同步闪烁，">Falls into step in the dark,</text>
           <text class="fw-role" x="1070" y={228 + z.dy} data-en="scatters and fades when disturbed" data-zh="受到扰动时散开、变暗">scatters and fades when disturbed</text>
         </g>
@@ -122,7 +125,7 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
       <text class="fw-pill-text" x="879" y="606">GPIO27 → DIN</text>
       <rect class="fw-card fw-strip" x="960" y="560" width="220" height="70" rx="12" />
       <text class="fw-title" x="1070" y="588" data-en="LED strip 3" data-zh="灯带 3">LED strip 3</text>
-      <text class="fw-part" x="1070" y="606" data-en="WS2812B · 300 LEDs · 35 fireflies" data-zh="WS2812B · 300 颗 · 35 只萤火虫">WS2812B · 300 LEDs · 35 fireflies</text>
+      <text class="fw-part" x="1070" y="606" data-en="WS2812B / 300 LEDs / 35 fireflies" data-zh="WS2812B / 300 颗 / 35 只萤火虫">WS2812B / 300 LEDs / 35 fireflies</text>
 
     </svg>
   </div>
@@ -168,6 +171,7 @@ const leds = Array.from({ length: 11 }, (_, i) => i);
   .fw-card { fill: #12161d; stroke: rgb(236 230 212 / 0.22); stroke-width: 1.25; }
   .fw-mcu { fill: #151a21; stroke: #f2dc7a; stroke-width: 1.5; }
   .fw-mcu-glow { fill: none; stroke: rgb(242 220 122 / 0.35); stroke-width: 6; }
+  .fw-mcu-divider { stroke: rgb(242 220 122 / 0.45); stroke-width: 1; stroke-dasharray: 5 4; }
   .fw-strip { stroke: rgb(242 220 122 / 0.45); }
 
   .fw-title { font-size: 15px; font-weight: 700; }
