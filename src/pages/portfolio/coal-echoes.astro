@@ -49,7 +49,7 @@ const levelStops = [
   { src: asset("route-ridge"), at: "lookout", card: [985, 250], mark: "✕", to: [1062, 182], stage: { en: "Ending", zh: "结局" } },
 ];
 
-// The two kinds of Echo under the capture clips, drawn as two ink stamps like the game's ECHO stamp, each with one
+// The two kinds of Echo above the capture clips, drawn as two ink stamps like the game's ECHO stamp, each with one
 // line on what that kind does for the story and for exploring.
 const echoTypes = [
   {
@@ -393,8 +393,6 @@ const sections = [
 
             {chapter.terrain3d && <TerrainViewer />}
 
-            {figures}
-
             {chapter.echoTypes && (
               <div class="ce-echo-types">
                 {echoTypes.map((type) => (
@@ -411,6 +409,8 @@ const sections = [
                 ))}
               </div>
             )}
+
+            {figures}
 
             {chapter.making && (
               <div class="ce-making" data-making>
