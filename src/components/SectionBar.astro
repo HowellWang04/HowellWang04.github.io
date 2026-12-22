@@ -16,7 +16,7 @@ const { title, sections } = Astro.props as Props;
   <div class="section-row" data-section-row>
     <a href="#top" class="section-title"><LocalizedText {...title} /> <span aria-hidden="true">↑</span></a>
     {sections.map((section, index) => (
-      <a href={`#${section.id}`} data-section-link={section.id}>
+      <a href={`#${section.id}`} data-section-link={section.id} class:list={{ "is-short": section.en.length <= 16 }}>
         <span class="section-number">{String(index + 1).padStart(2, "0")} /</span> <LocalizedText en={section.en} zh={section.zh} />
       </a>
     ))}
@@ -109,7 +109,8 @@ const { title, sections } = Astro.props as Props;
     transition-delay: 0s;
   }
 
-  /* One line of titles. A row too long for the bar scrolls sideways, and fades out at the right edge to say so. */
+  /* Below 1024px, one line of titles. A row too long for the bar scrolls sideways, and fades out at the right edge
+     to say so. */
   .section-row {
     display: flex;
     align-items: stretch;
@@ -162,6 +163,41 @@ const { title, sections } = Astro.props as Props;
     background: oklch(var(--a));
     transform: scaleX(0);
     transform-origin: left;
+  }
+
+  /* From 1024px up every title is in view: they share the width, and the long ones wrap onto a second line. */
+  @media (min-width: 1024px) {
+    .section-row {
+      gap: clamp(0.8rem, 1vw, 1.75rem);
+      padding-inline: 1rem;
+      overflow-x: visible;
+      white-space: normal;
+      mask-image: none;
+    }
+
+    a {
+      flex: 0 1 auto;
+      font-size: clamp(0.72rem, 0.95vw, 0.95rem);
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .section-title,
+    .section-number { flex: none; }
+
+    a[aria-current="true"]::after { bottom: 0.35rem; }
+  }
+
+  /* Between the two there is no room for the numbers; with them, the short titles stay on one line. */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .section-number { display: none; }
+  }
+
+  @media (min-width: 1280px) {
+    .is-short {
+      flex: none;
+      white-space: nowrap;
+    }
   }
 
   /* Phones keep the round menu button in the top right corner; the row stops short of it. */
