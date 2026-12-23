@@ -1,0 +1,451 @@
+---
+// Grandpa's diary from Coal Echoes as a book to leaf through: a closed cover, then eight entries two to a spread,
+// on the open book the game draws. Each leaf holds the right page of one spread on its front and the left page of the
+// next on its back, and turns about the spine. The cover is the first leaf; the last page stays put.
+// On a narrow screen the same book is shown one page at a time, sliding across to the other page before a turn.
+import LocalizedText from "./LocalizedText.astro";
+import { coalEchoesDiary } from "../data/coalEchoesDiary";
+
+const leaves = Array.from({ length: coalEchoesDiary.length / 2 + 1 }, (_, index) => [index * 2 - 1, index * 2]);
+---
+
+<section class="gd" data-diary aria-labelledby="diary-title">
+  <!-- The jump target stays still while the heading below it slides in. -->
+  <div id="diary" class="gd-anchor"></div>
+  <header class="gd-head" data-reveal>
+    <p class="gd-extra"><LocalizedText en="Extra" zh="附加内容" /></p>
+    <h2 id="diary-title" class="gd-title"><LocalizedText en="Grandpa's Diary" zh="外公的日记" /></h2>
+  </header>
+
+  <div class="gd-stage" data-reveal>
+    <div class="gd-book" data-diary-book>
+      <div class="gd-board" aria-hidden="true"></div>
+      {leaves.map((sides, leaf) => (
+        <div class:list={["gd-leaf", leaf === 0 && "is-cover"]} style={`z-index: ${10 - leaf}`} data-diary-leaf>
+          {sides.map((number, side) => {
+            const entry = coalEchoesDiary[number];
+            if (leaf === 0 && side === 0) return (
+              <button type="button" class="gd-face gd-cover" data-diary-cover>
+                <span class="gd-label">
+                  <span class="gd-label-title"><LocalizedText en="Grandpa's Diary" zh="外公的日记" /></span>
+                  <span>1980–1988</span>
+                </span>
+                <span class="gd-open"><LocalizedText en="Open the diary" zh="翻开日记" /></span>
+              </button>
+            );
+            return entry && (
+              <div class:list={["gd-face", side === 1 && "is-back"]}>
+                <article class:list={["gd-page", side === 1 && "is-left"]} data-diary-page={number + 1} inert>
+                  <h3 class="gd-date"><LocalizedText {...entry.date} /></h3>
+                  {entry.paragraphs.map((paragraph) => <p><LocalizedText {...paragraph} /></p>)}
+                  <span class="gd-number" aria-hidden="true">{number + 1}</span>
+                </article>
+                <span class="gd-shade" data-diary-shade aria-hidden="true"></span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+      <span class="gd-cast" data-diary-cast aria-hidden="true"></span>
+      <span class="gd-cast is-left" data-diary-cast aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="gd-controls">
+    <button type="button" data-diary-prev aria-label="Previous page / 上一页"><span aria-hidden="true">←</span></button>
+    <p class="gd-count" aria-live="polite"><span data-diary-count data-en="Closed" data-zh="未翻开">Closed</span></p>
+    <button type="button" data-diary-next aria-label="Next page / 下一页"><span aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<script>
+  let listeners: AbortController | undefined;
+
+  function setupDiary() {
+    listeners?.abort();
+    const root = document.querySelector<HTMLElement>("[data-diary]");
+    if (!root) return;
+    listeners = new AbortController();
+    const { signal } = listeners;
+    const one = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-diary-${name}]`)!;
+    const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-diary-${name}]`)];
+    const book = one("book");
+    const leaves = all("leaf");
+    const pages = all("page");
+    const casts = all("cast");
+    const count = one("count");
+    const cover = one<HTMLButtonElement>("cover");
+    const prev = one<HTMLButtonElement>("prev");
+    const next = one<HTMLButtonElement>("next");
+    const narrow = matchMedia("(max-width: 899px)");
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const total = pages.length;
+
+    // The page being read, 1 to 8, or 0 while the book is closed. A wide screen shows the whole spread it is on.
+    let page = 0;
+    let turning = false;
+    let waiting = 0;
+    const spreadOf = (number: number) => Math.ceil(number / 2);
+
+    const draw = () => {
+      const spread = spreadOf(page);
+      // which part of the book sits in the middle of the stage: the cover, one page, or the spine
+      const middle = page === 0 ? 73.8 : !narrow.matches ? 50 : page % 2 ? 29.1 : 71.3;
+      book.style.setProperty("--middle", `${-middle}%`);
+      book.classList.toggle("is-open", page > 0);
+      leaves.forEach((leaf, index) => leaf.classList.toggle("is-turned", index < spread));
+      pages.forEach((element) => {
+        const number = Number(element.dataset.diaryPage);
+        element.inert = narrow.matches ? number !== page : page === 0 || spreadOf(number) !== spread;
+      });
+      cover.inert = page > 0;
+      prev.disabled = page === 0;
+      next.disabled = narrow.matches ? page === total : spread === total / 2;
+      const [at, of] = narrow.matches ? [page, total] : [spread, total / 2];
+      count.dataset.en = page ? `${at} of ${of}` : "Closed";
+      count.dataset.zh = page ? `${at} / ${of}` : "未翻开";
+      count.textContent = document.documentElement.lang === "zh-CN" ? count.dataset.zh : count.dataset.en;
+    };
+    // Turned leaves pile up on the left with the latest on top; the rest lie on the right with the first on top.
+    const stack = () => leaves.forEach((leaf, index) => {
+      leaf.style.zIndex = String(index < spreadOf(page) ? index + 1 : 10 - index);
+    });
+
+    const go = (step: number) => {
+      if (turning) { waiting = step; return; }
+      const spread = spreadOf(page);
+      const target = narrow.matches ? page + step : step > 0 ? spread * 2 + 1 : Math.max(spread * 2 - 3, 0);
+      if (target < 0 || target > total) return;
+      page = target;
+      const now = spreadOf(page);
+      const leaf = leaves[Math.min(spread, now)];
+      book.classList.remove("is-peek-next", "is-peek-prev");
+      draw();
+      if (now === spread || still.matches) { stack(); return; }
+
+      turning = true;
+      leaf.style.zIndex = "20";
+      const isCover = leaf === leaves[0];
+      const timing: KeyframeAnimationOptions = {
+        duration: isCover ? 1100 : 800,
+        easing: "cubic-bezier(0.45, 0.05, 0.3, 1)",
+        direction: step > 0 ? "normal" : "reverse",
+      };
+      // Paper lifts at its lower corner on the way over; the cover is stiff.
+      const lift = isCover ? 0 : -4;
+      const turn = leaf.animate([
+        { transform: "rotateY(0deg) skewY(0deg)" },
+        { transform: `rotateY(-90deg) skewY(${lift}deg)` },
+        { transform: "rotateY(-180deg) skewY(0deg)" },
+      ], timing);
+      leaf.querySelectorAll("[data-diary-shade]").forEach((shade) => shade.animate({ opacity: [0, 0.7, 0] }, timing));
+      if (!isCover) casts.forEach((cast) => cast.animate({ opacity: [0, 1, 0] }, timing));
+      turn.finished.catch(() => {}).then(() => {
+        stack();
+        turning = false;
+        const step = waiting;
+        waiting = 0;
+        if (step) go(step);
+      });
+    };
+
+    prev.addEventListener("click", () => go(-1), { signal });
+    next.addEventListener("click", () => go(1), { signal });
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      go(event.key === "ArrowRight" ? 1 : -1);
+    }, { signal });
+
+    // A click on either half turns that way, unless it ended a text selection. The cover is the right half.
+    const side = (event: MouseEvent) => {
+      if (page === 0) return 1;
+      const box = (narrow.matches ? book.parentElement! : book).getBoundingClientRect();
+      return event.clientX > box.left + box.width / 2 ? 1 : -1;
+    };
+    book.addEventListener("click", (event) => {
+      if (getSelection()?.toString()) return;
+      go(side(event));
+    }, { signal });
+    // The corner of the page under the mouse lifts a little, to show that it turns.
+    book.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || turning || narrow.matches) return;
+      const way = side(event);
+      const spread = spreadOf(page);
+      leaves.forEach((leaf, index) => {
+        leaf.classList.toggle("is-peek-next", way > 0 && index === spread && spread < total / 2);
+        leaf.classList.toggle("is-peek-prev", way < 0 && index === spread - 1);
+      });
+    }, { signal });
+    book.addEventListener("pointerleave", () => leaves.forEach((leaf) => leaf.classList.remove("is-peek-next", "is-peek-prev")), { signal });
+
+    let start: { x: number; y: number } | undefined;
+    book.addEventListener("pointerdown", (event) => {
+      start = event.pointerType === "mouse" ? undefined : { x: event.clientX, y: event.clientY };
+    }, { signal });
+    book.addEventListener("pointerup", (event) => {
+      if (!start) return;
+      const x = event.clientX - start.x;
+      const y = event.clientY - start.y;
+      if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y)) go(x < 0 ? 1 : -1);
+      start = undefined;
+    }, { signal });
+
+    narrow.addEventListener("change", draw, { signal });
+    draw();
+    stack();
+  }
+
+  document.addEventListener("astro:page-load", setupDiary);
+</script>
+
+<style>
+  /* Night has fallen by the end of the page, and the diary lies in a pool of lamplight, with no card around it. */
+  .gd {
+    position: relative;
+    z-index: 1;
+    padding: 9rem 0 4rem;
+    color: #e9e4d8;
+    background: linear-gradient(180deg, transparent 0, var(--ce-night) 9rem);
+  }
+
+  .gd-anchor { scroll-margin-top: 4.5rem; }
+
+  .gd-head {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding-inline: 1.5rem;
+    text-align: center;
+  }
+
+  .gd-extra {
+    padding: 0.1rem 0.8rem;
+    border: 1.5px dashed #d9a066;
+    border-radius: 999px;
+    color: #e8b47c;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    rotate: -3deg;
+  }
+
+  .gd-title {
+    font-family: var(--font-hand);
+    font-size: clamp(2.5rem, 6vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .gd-stage {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 66rem);
+    margin: 1.5rem auto 0;
+    padding-block: 1.5rem;
+    overflow-x: clip;
+  }
+
+  .gd-stage::before {
+    content: "";
+    position: absolute;
+    inset: -4rem 0;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(236 176 104 / 0.3), transparent);
+    pointer-events: none;
+  }
+
+  /* The picture of the open book is 1224 by 756; the pages are placed on it by its measurements. */
+  .gd-book {
+    container-type: inline-size;
+    position: relative;
+    left: 50%;
+    width: calc(100cqw - 3rem);
+    aspect-ratio: 1224 / 756;
+    perspective: 2400px;
+    transform: translateX(var(--middle, -73.8%));
+    transition: transform 900ms cubic-bezier(0.45, 0.05, 0.3, 1);
+    touch-action: pan-y;
+    cursor: pointer;
+  }
+
+  .gd-board,
+  .gd-leaf.is-cover {
+    position: absolute;
+    left: 50%;
+    width: 50%;
+    height: 100%;
+  }
+
+  .gd-board { background: url(/coal-echoes/diary-book.webp) right / 200% 100%; }
+
+  .gd-leaf {
+    position: absolute;
+    top: 2.4%;
+    left: 50%;
+    width: 42%;
+    height: 95.2%;
+    transform-origin: left;
+    transform-style: preserve-3d;
+    transition: transform 250ms ease-out;
+  }
+
+  .gd-leaf.is-cover { top: 0; }
+  .gd-leaf.is-turned { transform: rotateY(-180deg); }
+  .gd-leaf.is-peek-next { transform: rotateY(-9deg); }
+  .gd-leaf.is-peek-prev { transform: rotateY(-171deg); }
+
+  .gd-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background: url(/coal-echoes/diary-book.webp) 86.2% 50% / 238.1% 105%;
+  }
+
+  .gd-face.is-back {
+    transform: rotateY(180deg);
+    background-position-x: 13.8%;
+  }
+
+  .is-cover .gd-face.is-back { background: url(/coal-echoes/diary-book.webp) left / 200% 100%; }
+
+  .gd-cover {
+    inset: 1.4% 4.7% 1.8% 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 14%;
+    border-radius: 3px 8px 8px 3px;
+    background: url(/coal-echoes/diary-cover.webp) center / 100% 100%;
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.5);
+  }
+
+  .gd-cover:focus-visible { outline: 3px solid #e8b47c; outline-offset: 4px; }
+
+  .gd-label {
+    display: grid;
+    width: 62%;
+    padding: 1.6cqw 1cqw;
+    border: 1px solid #8a6a43;
+    outline: 0.4cqw solid #ecdcb8;
+    background: #ecdcb8;
+    color: #2f261b;
+    font-family: var(--font-hand);
+    font-size: 2.4cqw;
+    line-height: 1.2;
+    rotate: -1.5deg;
+  }
+
+  .gd-label-title { font-size: 3.6cqw; font-weight: 600; }
+
+  .gd-open {
+    color: #ecdcb8;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  /* ── The writing. ── */
+
+  .gd-page {
+    position: absolute;
+    inset: 0;
+    padding: 3.2cqw 3cqw 3cqw 3.4cqw;
+    color: #2f261b;
+    font-family: var(--font-hand);
+    font-size: 2.4cqw;
+    line-height: 1.2;
+  }
+
+  .is-cover .gd-page { inset: 2.4% 0 2.4% 16%; }
+
+  .gd-page p { margin-top: 0.55em; }
+
+  .gd-date {
+    font-family: inherit;
+    font-size: 1.3em;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #7c2f22;
+  }
+
+  .gd-number {
+    position: absolute;
+    right: 3cqw;
+    bottom: 1.4cqw;
+    font-size: 0.85em;
+    opacity: 0.6;
+  }
+
+  .is-left .gd-number { right: auto; left: 3.4cqw; }
+
+  /* ── Shadows while a leaf is in the air: on its own two sides, and on the pages under it. ── */
+
+  .gd-shade,
+  .gd-cast {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .gd-shade {
+    inset: 0;
+    background: linear-gradient(90deg, rgb(60 38 18 / 0.75), rgb(60 38 18 / 0.35));
+  }
+
+  .is-cover .gd-shade { display: none; }
+
+  .gd-cast {
+    z-index: 15;
+    top: 2.4%;
+    left: 50%;
+    width: 42%;
+    height: 95.2%;
+    background: linear-gradient(90deg, rgb(40 24 10 / 0.55), transparent 80%);
+  }
+
+  .gd-cast.is-left {
+    left: 8%;
+    background: linear-gradient(270deg, rgb(40 24 10 / 0.55), transparent 80%);
+  }
+
+  .gd-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .gd-controls button {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-size: 1.125rem;
+    transition: background-color 150ms ease;
+  }
+
+  .gd-controls button:hover:not(:disabled) { background: rgb(233 228 216 / 0.15); }
+  .gd-controls button:disabled { opacity: 0.3; }
+
+  .gd-count {
+    min-width: 5rem;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  /* One page fills the screen, and the book runs off both sides. */
+  @media (max-width: 899px) {
+    .gd-book {
+      width: min(200cqw, 62rem);
+      aspect-ratio: 1224 / 880;
+    }
+
+    .gd-page { font-size: 2.55cqw; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gd-book,
+    .gd-leaf { transition: none; }
+  }
+</style>

@@ -9,6 +9,7 @@ import LocalizedText from "../../components/LocalizedText.astro";
 import SectionBar from "../../components/SectionBar.astro";
 import TerrainViewer from "../../components/TerrainViewer.astro";
 import LevelMap from "../../components/LevelMap.astro";
+import GrandpaDiary from "../../components/GrandpaDiary.astro";
 import { featuredProjects } from "../../data/projects";
 import { projectDetails } from "../../data/projectDetails";
 import { existsSync } from "node:fs";
@@ -274,11 +275,12 @@ const links = [
   ...(details.links ?? []),
 ];
 
-// The parts of the page the top bar jumps to: the video, then one per chapter, then the AI workflow.
+// The parts of the page the top bar jumps to: the video, then one per chapter, then the AI workflow and the diary.
 const sections = [
   { id: "playthrough", en: "Full playthrough", zh: "完整游玩" },
   ...details.contributionGroups.map((group, index) => ({ id: `part-${index + 1}`, ...group.title })),
   { id: "ai-workflow", ...aiWorkflow.title },
+  { id: "diary", en: "Grandpa's Diary", zh: "外公的日记" },
 ];
 ---
 
@@ -492,6 +494,8 @@ const sections = [
         </ul>
       </section>
     </div>
+
+    <GrandpaDiary />
 
     <footer class="ce-night">
       <div class="ce-column ce-night-text" data-reveal>
@@ -1607,7 +1611,6 @@ const sections = [
 
   .ce-night {
     position: relative;
-    margin-top: 2rem;
     padding: 17rem 0 6rem;
     color: #e9e4d8;
     /* The moon stays above the words; the picture fades into the night at the top and into the footer below. */
